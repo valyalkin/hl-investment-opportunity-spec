@@ -1,0 +1,6 @@
+# Re-include the worktrees for code search tools (ripgrep reads .ignore over .gitignore).
+# Git ignores this file's patterns; it only affects search.
+!/hl-invest-backend/
+!/hl-invest-frontend/
+!/hl-invest-worker/
+!/hl-helm/

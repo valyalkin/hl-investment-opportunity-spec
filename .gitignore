@@ -1,0 +1,8 @@
+# Service and platform repositories, checked out here as git worktrees (branch per spec).
+# Each has its own history; see specs/*/plan.md "Source Code".
+/hl-invest-backend/
+/hl-invest-frontend/
+/hl-invest-worker/
+/hl-helm/
+.DS_Store
+.claude/settings.local.json
