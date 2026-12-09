@@ -28,7 +28,7 @@ frontend:
     resources: {limits: {memory: 256Mi}}
     tmpDirs: [/tmp, /app/.next/cache]
     env:
-      - {name: APP_BASE_URL, value: "https://invest.<domain>"}
+      - {name: APP_BASE_URL, value: "https://invest.valyalkin.com"}
       - {name: API_BASE_URL, value: "http://hl-invest-backend"}
       - {name: AUTH0_DOMAIN, value: "<tenant>.<region>.auth0.com"}
       - {name: AUTH0_CLIENT_ID, value: "<client id>"}        # public identifier, not a secret
@@ -39,10 +39,9 @@ frontend:
       readiness: {httpGet: {path: /readyz,  port: http}, periodSeconds: 5}
       startup:   {httpGet: {path: /healthz, port: http}, failureThreshold: 30, periodSeconds: 2}
   service: {ports: [{name: http, port: 80, targetPort: 8080}]}
-  ingress: {enabled: true, host: "invest.<domain>", path: /, tls: {secretName: hl-invest-frontend-tls}}
+  ingress: {enabled: true, host: "invest.valyalkin.com", path: /}   # shared *.valyalkin.com certificate; tls unset
   secrets:
     auth0: {vaultPath: apps/hl-invest/frontend, keys: {auth0_client_secret: AUTH0_CLIENT_SECRET, auth0_secret: AUTH0_SECRET}}
-    tls:   {vaultPath: apps/hl-invest/tls, type: kubernetes.io/tls, keys: {}, rolloutRestart: false}
 
 backend:
   workload:
@@ -62,7 +61,7 @@ backend:
       readiness: {httpGet: {path: /readyz,  port: http}, periodSeconds: 5}
       startup:   {httpGet: {path: /healthz, port: http}, failureThreshold: 60, periodSeconds: 2}
   service: {ports: [{name: http, port: 80, targetPort: 8080}]}
-  ingress: {enabled: true, host: "invest.<domain>", path: /api, tls: {secretName: hl-invest-frontend-tls}}
+  ingress: {enabled: true, host: "invest.valyalkin.com", path: /api}
   dependencies:
     postgres:
       host: postgres-rw.postgres.svc.cluster.local
@@ -101,7 +100,7 @@ check the output, as the recipe requires.
 
 Plus `bootstrap/values/postgres.yaml`: `- {name: hl_invest, namespace: hl-invest}` (database
 names cannot contain a hyphen; the credentials land at `kv/apps/hl-invest/postgres`), and
-`ci/default-values.yaml` with `hl-invest.ci.example` for both ingresses.
+`ci/default-values.yaml` with `hl-invest.ci.example` for both ingresses. No DNS or certificate step: the wildcard DNS record and the shared `*.valyalkin.com` certificate (hl-helm `docs/onboarding.md`) cover `invest.valyalkin.com`, so `ingress.tls` stays unset.
 
 **Startup order**: the backend runs Flyway at startup, so `jobs`/`job_runs` exist once the backend
 is ready. Onboard the backend first (Delivery order). A worker run before that fails with exit 1
@@ -147,7 +146,6 @@ See [worker-cli.md](./worker-cli.md#environment-envexample-pydantic-settings-one
 | Path | Keys | Notes |
 |---|---|---|
 | `kv/apps/hl-invest/frontend` | `auth0_client_secret`, `auth0_secret` | Rotating `auth0_secret` signs everyone out |
-| `kv/apps/hl-invest/tls` | `tls.crt`, `tls.key` | Certificate for `invest.<domain>` |
 | `kv/apps/hl-invest/postgres` | `username`, `password` | **Generated** by `bootstrap/install.sh --only postgres`; shared by backend and worker |
 
 ## Hardened runtime (all three images, proven by `hl-containerize`)
