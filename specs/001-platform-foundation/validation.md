@@ -87,3 +87,9 @@ Gaps found and fixed:
 
 A local note, not a repo issue: with Docker Desktop's per-user socket in `DOCKER_HOST`,
 Testcontainers also needs `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock`.
+
+## T134: closing
+
+Journeys on the deployed app: see T122 (14 passed, 2 skipped). On 2026-12-09 the owner declared
+the feature done. The seven-day observation of the 06:00 UTC run (quickstart §7, SC-005) starts
+on 2026-12-10 and continues after merge.

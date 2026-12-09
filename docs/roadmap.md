@@ -11,7 +11,7 @@ Sources: [approach.md](approach.md) (pipeline steps), [strategy-improvements.md]
 
 | # | Feature | What you can see when it's done | Approach step | Status |
 |---|---|---|---|---|
-| 001 | Platform foundation | Sign in; the frontend, backend and worker skeleton are deployed to the homelab; a no-op worker job runs on schedule and its last run shows on a status page | — | Not started |
+| 001 | Platform foundation | Sign in; the frontend, backend and worker skeleton are deployed to the homelab; a no-op worker job runs on schedule and its last run shows on a status page | — | Done (2026-12-09) |
 | 002 | US universe and fundamentals | A companies list (US, filtered by size and liquidity, deduplicated) and a company page with 10+ years of financial facts; the data status page shows coverage, gaps and stale data | 1, 2 | Not started |
 | 003 | Prices and FX | Price history and drawdown from the 52-week high on each company page; amounts shown in your base currency | 2, 5.1 | Not started |
 | 004 | Quality scoring | The "wonderful companies" list with each score's inputs, rule-set version and the three scorecards (general, financials, REITs) | 3 | Not started |

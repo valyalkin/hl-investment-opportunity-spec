@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-06
 
-**Status**: Draft
+**Status**: Implemented (deployed 2026-12-09)
 
 **Input**: User description: "I would like to follow the roadmap described in docs. This spec is to create all skeleton services and wire everything together."
 

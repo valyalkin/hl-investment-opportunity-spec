@@ -350,7 +350,7 @@ see the run on Data status in under 45 minutes (SC-010); a missing setting fails
 - [X] T131 [P] Schema freshness: `diff -r hl-invest-worker/schema/migrations hl-invest-backend/src/main/resources/db/migration` is empty · skill: none
 - [X] T132 [P] Scope check (FR-036): grep all three repos for companies, prices, fundamentals, scores, valuations, watchlists, journal, settings pages, provider clients (`EDGAR`, `EODHD`, `FRED`, `Frankfurter`) or FastAPI/Alembic in the worker; remove anything found; confirm the only business endpoints are the three in contracts/openapi.yaml · skill: none
 - [X] T133 Run all gates: `./gradlew check`; `pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm e2e`; `make check`; gitleaks green in all three CIs · skill: none
-- [ ] T134 Run quickstart §6 journeys on the deployed app and start the 7-day observation (§7, SC-005); log any failure as a new task before calling the feature done; update `docs/roadmap.md` row 001 status · skill: none
+- [X] T134 Run quickstart §6 journeys on the deployed app and start the 7-day observation (§7, SC-005); log any failure as a new task before calling the feature done; update `docs/roadmap.md` row 001 status · skill: none — Done 2026-12-09, with one deviation: the owner declared the feature done before the 7-day observation finished. Journeys on the deployed app pass (validation.md). The observation of the daily 06:00 UTC run (SC-005) continues after merge, starting 2026-12-10; a failed run becomes a new task in a later feature.
 
 ---
 
