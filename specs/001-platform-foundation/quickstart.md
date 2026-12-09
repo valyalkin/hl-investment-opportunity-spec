@@ -27,10 +27,10 @@ says what to run and what you should see.
 
 | Step | Command (in the repo) | Expect |
 |---|---|---|
-| Backend | `cp .env.example .env` (fill Auth0 values), `./gradlew bootRun` | Postgres 17.7 starts via compose; Flyway applies V1, V2; `curl localhost:8080/readyz` → `{"status":"UP"}` |
+| Backend | `cp .env.example .env.local` (fill Auth0 values), `./gradlew bootRun --args='--spring.profiles.active=local'` | Postgres 17.7 starts via compose; Flyway applies V1, V2; `curl localhost:8080/readyz` → `{"status":"UP"}` |
 | Contract | `./gradlew test --tests '*OpenApiExportIT'` | `contracts/api.yaml` written; matches [contracts/openapi.yaml](./contracts/openapi.yaml) in shape |
 | Worker schema | `make sync-schema` | `schema/migrations/` equals the backend's migrations |
-| Worker | `cp .env.example .env` (point at the compose Postgres), `make run JOB=heartbeat` | Log line `job_run_finished … "outcome":"SUCCEEDED"`; exit code 0 |
+| Worker | `cp .env.example .env`; set `DATABASE_PORT` from `docker compose --project-directory ../hl-invest-backend port postgres 5432` and `DATABASE_USERNAME`/`DATABASE_PASSWORD` to `hl_invest`; `make run JOB=heartbeat` | Log line `job_run_finished … "outcome":"SUCCEEDED"`; exit code 0 |
 | Frontend | `cp .env.example .env.local`, copy `contracts/api.yaml` from the backend, `pnpm generate:api`, `pnpm dev` | `http://localhost:3000` shows the landing page |
 
 Journey: Sign in → `/home` shows your name, email, avatar and **Base currency: USD** → **Data
@@ -54,8 +54,8 @@ Missing setting check: unset `INVEST_AUTH_AUDIENCE` (backend), `AUTH0_SECRET` (f
 |---|---|---|
 | Overlap | Start `make run JOB=heartbeat` with a debug delay (`HEARTBEAT_DELAY_SECONDS=60`, dev-only setting), start a second one | Second logs `job_run_skipped`, exits 0; one **Running** row |
 | Stop mid-run | Ctrl-C the delayed run | Exit within 30 s; run **Failed**, "Stopped by the platform" |
-| Database down | `docker compose stop postgres`, run the worker | Exit 1, no row; backend `/readyz` → 503; page shows "Something went wrong" |
-| Orphan | `kill -9` a delayed run, then run again | Old row **Failed** "Interrupted before finishing"; new row **Succeeded** |
+| Database down | `docker compose stop postgres`, run the worker | Exit 1, no row; backend `/readyz` → 503; page shows "Something went wrong". Locally the compose Postgres is tmpfs on a random port: after `start`, restart the backend and update the worker's `DATABASE_PORT` |
+| Orphan | `kill -9` the `python -m main` process of a delayed run (not the `make`/`uv run` wrapper), then run again | Old row **Failed** "Interrupted before finishing"; new row **Succeeded** |
 | Stale | `UPDATE job_runs SET finished_at = now() - interval '3 days', started_at = now() - interval '3 days'` | **Stale** badge; last success shown |
 | Timed out | Insert a `RUNNING` row started 2 hours ago (with the lock free) | Shown **Timed out**, not Running |
 
@@ -68,15 +68,16 @@ Each image runs with `--read-only --tmpfs /tmp --user 10001:10001 --cap-drop ALL
 
 ## 6. Deploy (`homelab:hl-onboard-service`, then `homelab:hl-deploy-status`)
 
-1. Operator: Postgres entry `hl_invest` + `bootstrap/install.sh --only postgres`; Vault
-   `kv/apps/hl-invest/frontend` and `kv/apps/hl-invest/tls`.
+1. Operator: Postgres entry `hl_invest` + `KUBECONFIG=~/.kube/homelab.yaml bootstrap/install.sh --only postgres`
+   (Vault must be unsealed first); Vault `kv/apps/hl-invest/frontend`. No certificate or DNS step:
+   `invest.valyalkin.com` is covered by the shared `*.valyalkin.com` wildcard.
 2. Onboard backend, then frontend (same host), then worker (CronJob). Merge each hl-helm PR.
 3. `hl-deploy-status`: Argo CD `hl-invest` Synced/Healthy; backend and frontend pods Ready; CronJob
    `hl-invest-worker` present with `concurrencyPolicy: Forbid`.
 
 | Check | Expect |
 |---|---|
-| `https://invest.<domain>` from home network and VPN | Landing page, trusted certificate; plain HTTP redirected or refused |
+| `https://invest.valyalkin.com` from home network and VPN | Landing page, trusted certificate; plain HTTP redirected or refused |
 | From mobile data, VPN off | Host does not resolve or connect |
 | `kubectl -n hl-invest create job hb-manual --from=cronjob/hl-invest-worker` | Job Completed; new **Succeeded** run on Data status within 1 minute |
 | Same command twice quickly | Second job completes with `job_run_skipped`; one new run row |
