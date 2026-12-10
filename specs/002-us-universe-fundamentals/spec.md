@@ -31,6 +31,21 @@ Step 3.3 scorecards), [docs/architecture.md](../../docs/architecture.md) (§2 Da
 company page with 10+ years of financial facts; a Metrics guide page explains each fact; the data
 status page shows coverage, gaps and stale data."
 
+## Clarifications
+
+### Session 2026-12-10
+
+- Q: Which facts count as "core" for the 10-years-of-history coverage measure? → A: A core set
+  per scorecard type: General = the 11 Phase 0 facts; Financial = revenue, net income, total
+  assets, equity, diluted shares, net interest income, provision for credit losses; REIT = the
+  General set minus capex, plus real-estate depreciation.
+- Q: Should the universe include companies that left the market before the first load? → A: No.
+  The universe starts from today's listings; past members are out of scope and left to the
+  Backtest feature. Companies that drop out after the first load are kept as inactive.
+- Q: Which share class is a multi-class company's primary listing? → A: The class the SEC lists
+  first for now; 003 replaces the rule with the class with the highest average daily trading
+  value.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Browse the US company universe (Priority: P1)
@@ -150,7 +165,8 @@ company page.
    its latest run, outcome, counts and last success in the same form as the heartbeat job, and is
    flagged stale if it has not succeeded within its threshold.
 2. **Given** loaded facts, **When** the coverage section loads, **Then** it shows the number of
-   active companies, how many have 10 or more fiscal years of history for the core facts, the
+   active companies, how many have 10 or more fiscal years of history for every core fact of
+   their scorecard type (FR-021a), the
    number of gaps per fact, and the number of companies with stale data.
 3. **Given** a company whose latest annual report is more than 15 months past its last fiscal
    year end, **When** the coverage section loads, **Then** that company is listed as stale with
@@ -244,7 +260,9 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   20-F or 40-F. The exclusion rules MUST be named, versioned configuration.
 - **FR-003**: Each company MUST be held once, identified by its SEC CIK; each listed share class
   MUST be a separate listing of that company (exchange as ISO 10383 MIC, ticker, currency), with
-  exactly one listing marked primary by a documented rule.
+  exactly one listing marked primary. In this feature the primary listing is the class the SEC
+  lists first for the company; the rule MUST be named, versioned configuration so that 003 can
+  replace it with "highest average daily trading value".
 - **FR-004**: Tickers MUST be treated as attributes of a listing, not identifiers: a ticker change
   updates the listing and keeps the former ticker with the dates it was used.
 - **FR-005**: Each company MUST be classified from its SEC industry code into a scorecard type
@@ -302,10 +320,17 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **FR-020**: The Data status page MUST show both new jobs with their latest run, counts, last
   success and staleness, with staleness thresholds defined per job.
 - **FR-021**: The Data status page MUST show coverage: active company count; companies with at
-  least 10 fiscal years of the core facts; gaps per fact (excluding facts that do not apply to a
-  company's scorecard type); companies with stale fundamentals (no new annual report within 15
-  months of the last fiscal year end, configurable); companies whose size is unknown. Each list
-  MUST link to the company pages.
+  least 10 fiscal years of every core fact for its scorecard type; gaps per fact (excluding facts
+  that do not apply to a company's scorecard type); companies with stale fundamentals (no new
+  annual report within 15 months of the last fiscal year end, configurable); companies whose size
+  is unknown. Each list MUST link to the company pages.
+- **FR-021a**: The core facts MUST be defined per scorecard type, as named, versioned
+  configuration:
+  - `GENERAL`: revenue, operating income, pre-tax income, net income, operating cash flow, capex,
+    total assets, equity, long-term debt, cash, diluted shares (the Phase 0 set);
+  - `FINANCIAL`: revenue, net income, total assets, equity, diluted shares, net interest income,
+    provision for credit losses;
+  - `REIT`: the `GENERAL` set without capex, plus real-estate depreciation.
 
 **Metrics guide**
 
@@ -388,6 +413,10 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **US scope**: "US company" means a domestic SEC filer (10-K) listed on NYSE or Nasdaq. US-listed
   foreign companies (20-F, 40-F filers, including the Canadian companies) are out of scope until
   the Canada feature. Companies that switch to the 10-K form are admitted like any other.
+- **Survivorship**: the universe starts from the companies listed at the first load. Companies
+  delisted, acquired or bankrupt before then are not loaded; a point-in-time historical universe
+  is left to the post-MVP Backtest feature (roadmap). From the first load on, every company that
+  leaves is kept as inactive, so survivors are not the only record going forward.
 - **Unprofitable or early-stage companies** are not excluded here; quality scoring (004) decides
   how to treat them.
 - **Annual facts only**: quarterly facts, trailing-twelve-month values, insider trades (008) and
@@ -395,8 +424,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **History depth**: all annual history available in EDGAR's structured data (typically from
   about 2009); the 10-year expectation is a coverage measure, not a cutoff.
 - **Primary listing rule**: for a company with several share classes, the primary listing is the
-  class the SEC lists first for that company; the exact rule is fixed in the plan. Users cannot
-  change it in this feature.
+  class the SEC lists first for that company, until 003 switches the rule to the most-traded
+  class. Users cannot change it.
 - **Overrides**: there is no way in this feature to override a company's classification, exclusion
   or a mapped value by hand; wrong results are fixed by changing the versioned configuration.
 - **Schedule**: both jobs weekly (time set in deployment configuration), staleness 2 × schedule
