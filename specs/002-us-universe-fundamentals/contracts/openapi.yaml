@@ -1,0 +1,581 @@
+# Design-time contract for hl-invest-backend v1 — additions in feature 002-us-universe-fundamentals.
+# Additive to 001's contract (specs/001-platform-foundation/contracts/openapi.yaml): new paths, new
+# schemas and one new optional field on JobRun. Backward compatible; stays /api/v1 (research R-117).
+# Shared components (Problem, FieldViolation, X-Request-Id, Page, BadRequest, Unauthenticated,
+# InternalError, ServiceUnavailable, PageMetadata) are 001's and are referenced here by the same names. The published
+# source of truth remains hl-invest-backend/contracts/api.yaml, exported by OpenApiExportIT.
+openapi: 3.1.0
+info:
+  title: HL Invest API
+  version: 1.1.0
+  description: |
+    Adds the US company universe, annual financial facts with provenance and point-in-time
+    views, the Metrics guide and data coverage. All operations are read-only for users: the data
+    is written by the worker. Every response that lists or describes companies is shown in the
+    app with a "not financial advice" notice.
+security:
+  - bearerAuth: []
+tags:
+  - name: Companies
+    description: The company universe and each company's reported financial facts (shared system data)
+  - name: Metrics
+    description: Plain-language definitions of every financial fact (the Metrics guide)
+  - name: Coverage
+    description: How complete and current the loaded data is
+
+paths:
+  /api/v1/companies:
+    get:
+      tags: [Companies]
+      operationId: listCompanies
+      summary: List companies in the universe
+      description: |
+        Paginated. Defaults to active companies sorted by name. `q` matches, case-insensitively,
+        part of the company name, a current ticker or a former ticker.
+      parameters:
+        - { name: q, in: query, schema: { type: string, minLength: 1, maxLength: 64 }, description: "Name or ticker text", example: apple }
+        - { name: exchange, in: query, schema: { $ref: "#/components/schemas/ExchangeMic" } }
+        - { name: scorecardModel, in: query, schema: { $ref: "#/components/schemas/ScorecardModel" } }
+        - { name: cyclical, in: query, schema: { type: boolean } }
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/CompanyStatus", default: ACTIVE } }
+        - name: sort
+          in: query
+          schema: { type: string, enum: ["name,asc", "name,desc", "publicFloat,desc", "publicFloat,asc"], default: "name,asc" }
+        - $ref: "#/components/parameters/Page"
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 }, description: Page size }
+      responses:
+        "200":
+          description: One page of companies
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanySummaryPage" }
+              examples:
+                applePage: { $ref: "#/components/examples/CompanyPageApple" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalError" }
+        "503": { $ref: "#/components/responses/ServiceUnavailable" }
+
+  /api/v1/companies/{companyId}:
+    get:
+      tags: [Companies]
+      operationId: getCompany
+      summary: One company's details
+      parameters: [ { $ref: "#/components/parameters/CompanyId" } ]
+      responses:
+        "200":
+          description: The company
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanyDetail" }
+              examples:
+                alphabet: { $ref: "#/components/examples/CompanyDetailAlphabet" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/CompanyNotFound" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/companies/{companyId}/facts:
+    get:
+      tags: [Companies]
+      operationId: getCompanyFacts
+      summary: Annual financial facts with provenance, as known on a date
+      description: |
+        Every fact value is the latest one filed on or before `asOf` (default: today), so
+        `asOf` reproduces what was known on that date (point-in-time). Each value carries its
+        reported line (`concept`), whether it is a fallback, its filing and filing date, and any
+        earlier values for the same period (`history`, oldest first) that it replaced.
+        Gaps (missing or failed values, with a reason) are returned only for the current view
+        (`asOf` omitted or today). Periods are newest first. Fact keys refer to `/api/v1/metrics`.
+      parameters:
+        - $ref: "#/components/parameters/CompanyId"
+        - { name: asOf, in: query, schema: { type: string, format: date }, example: "2019-06-30", description: "Use only filings made on or before this date (not in the future)" }
+      responses:
+        "200":
+          description: The facts table
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/FactTable" }
+              examples:
+                jnj: { $ref: "#/components/examples/FactTableJnj" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/CompanyNotFound" }
+        "422": { $ref: "#/components/responses/AsOfInFuture" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/metrics:
+    get:
+      tags: [Metrics]
+      operationId: listMetrics
+      summary: Every financial fact's plain-language definition
+      description: |
+        The Metrics guide, ordered by statement group then `sortOrder`. Paginated like every
+        collection; the list is under 100 entries, so the default page (100) returns all of it.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 }, description: Page size }
+      responses:
+        "200":
+          description: One page of definitions
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, page]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/MetricDefinition" } }
+                  page: { $ref: "#/components/schemas/PageMetadata" }
+              examples:
+                two: { $ref: "#/components/examples/MetricsTwo" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/coverage:
+    get:
+      tags: [Coverage]
+      operationId: getCoverage
+      summary: How complete and current the loaded fundamentals are
+      responses:
+        "200":
+          description: Coverage summary over active companies
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoverageSummary" }
+              examples:
+                loaded: { $ref: "#/components/examples/CoverageLoaded" }
+                empty: { $ref: "#/components/examples/CoverageEmpty" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/coverage/companies:
+    get:
+      tags: [Coverage]
+      operationId: listCoverageCompanies
+      summary: Active companies with a given coverage issue
+      parameters:
+        - { name: issue, in: query, required: true, schema: { $ref: "#/components/schemas/CoverageIssue" } }
+        - $ref: "#/components/parameters/Page"
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: One page, ordered by name
+          headers: { X-Request-Id: { $ref: "#/components/headers/X-Request-Id" } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CoverageCompanyPage" }
+              examples:
+                stale: { $ref: "#/components/examples/CoverageStalePage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+components:
+  parameters:
+    CompanyId:
+      name: companyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      example: 6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10
+
+  responses:
+    CompanyNotFound:
+      description: No company with this id
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: urn:problem:hl-invest:not-found
+            title: Not Found
+            status: 404
+            detail: No company exists with this id
+            instance: /api/v1/companies/6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10
+            timestamp: "2026-12-10T09:15:00Z"
+            traceId: 4be0baf6ee174255
+            details: { reason: company-not-found }
+    AsOfInFuture:
+      description: "`asOf` is after today"
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Problem" }
+          example:
+            type: urn:problem:hl-invest:unprocessable-entity
+            title: Unprocessable Entity
+            status: 422
+            detail: asOf must be today or earlier
+            instance: /api/v1/companies/6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10/facts
+            timestamp: "2026-12-10T09:15:00Z"
+            traceId: 4be0baf6ee174255
+            details: { reason: as-of-in-future }
+            errors:
+              - { pointer: "#/asOf", field: asOf, code: PastOrPresent, message: must be today or earlier }
+
+  schemas:
+    ExchangeMic:
+      type: string
+      enum: [XNYS, XNAS]
+      description: ISO 10383 market identifier code
+    ScorecardModel:
+      type: string
+      enum: [GENERAL, FINANCIAL, REIT]
+    CompanyStatus:
+      type: string
+      enum: [ACTIVE, INACTIVE]
+    InactiveReason:
+      type: string
+      enum: [NOT_LISTED, BELOW_SIZE_THRESHOLD, NOT_A_10K_FILER, NO_RECENT_ANNUAL_REPORT, EXCLUDED_TYPE]
+    Money:
+      type: object
+      required: [amount, currency]
+      properties:
+        amount: { type: string, pattern: "^-?\\d+(\\.\\d+)?$", description: Exact decimal }
+        currency: { type: string, pattern: "^[A-Z]{3}$" }
+    Security:
+      type: object
+      required: [exchange, ticker]
+      properties:
+        exchange: { $ref: "#/components/schemas/ExchangeMic" }
+        ticker: { type: string }
+    Listing:
+      type: object
+      required: [id, security, currency, primary, listedFrom, formerTickers]
+      properties:
+        id: { type: string, format: uuid }
+        security: { $ref: "#/components/schemas/Security" }
+        currency: { type: string, example: USD }
+        primary: { type: boolean }
+        listedFrom: { type: string, format: date }
+        delistedOn: { type: [string, "null"], format: date }
+        formerTickers:
+          type: array
+          items:
+            type: object
+            required: [ticker, validFrom, validTo]
+            properties:
+              ticker: { type: string }
+              validFrom: { type: string, format: date }
+              validTo: { type: string, format: date }
+    CompanySummary:
+      type: object
+      required: [id, cik, name, listings, scorecardModel, cyclical, status, sizeUnknown]
+      properties:
+        id: { type: string, format: uuid }
+        cik: { type: integer }
+        name: { type: string }
+        listings:
+          type: array
+          description: Primary listing first
+          items: { $ref: "#/components/schemas/Security" }
+        sector: { type: [string, "null"], description: SEC industry description }
+        scorecardModel: { $ref: "#/components/schemas/ScorecardModel" }
+        cyclical: { type: boolean }
+        publicFloat: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        publicFloatAsOf: { type: [string, "null"], format: date }
+        sizeUnknown: { type: boolean }
+        yearsAvailable: { type: [integer, "null"], description: "Fiscal years with any fact; null before the first fundamentals load" }
+        status: { $ref: "#/components/schemas/CompanyStatus" }
+        inactiveReason: { oneOf: [ { $ref: "#/components/schemas/InactiveReason" }, { type: "null" } ] }
+        inactiveSince: { type: [string, "null"], format: date }
+    CompanySummaryPage:
+      type: object
+      required: [items, page]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CompanySummary" } }
+        page: { $ref: "#/components/schemas/PageMetadata" }
+    CompanyDetail:
+      allOf:
+        - $ref: "#/components/schemas/CompanySummary"
+        - type: object
+          required: [listingDetails, formerNames, country, reportingStandard, universeRulesVersion, firstSeenAt]
+          properties:
+            listingDetails: { type: array, items: { $ref: "#/components/schemas/Listing" } }
+            formerNames: { type: array, items: { type: string } }
+            country: { type: string, example: US }
+            reportingStandard: { type: string, enum: [US_GAAP, IFRS] }
+            sicCode: { type: [integer, "null"] }
+            fiscalYearEnd: { type: [string, "null"], pattern: "^\\d{2}-\\d{2}$", example: "09-27", description: "Month-day" }
+            universeRulesVersion: { type: string, example: "universe-rules@1.0.0" }
+            factRulesVersion: { type: [string, "null"], example: "fact-rules@1.0.0" }
+            firstSeenAt: { type: string, format: date-time }
+            factsLoadedAt: { type: [string, "null"], format: date-time }
+            secFilingsUrl: { type: string, format: uri, example: "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000320193&type=10-K" }
+
+    FactValue:
+      type: object
+      required: [value, unit, concept, fallback, filing]
+      properties:
+        value: { type: string, pattern: "^-?\\d+(\\.\\d+)?$", description: Exact decimal }
+        unit: { type: string, enum: [USD, shares, USD/shares] }
+        currency: { type: [string, "null"] }
+        concept: { type: string, example: "us-gaap:OperatingIncomeLoss" }
+        fallback: { type: boolean, description: "True when taken from the fact's documented fallback (e.g. pre-tax income for operating income)" }
+        filing: { $ref: "#/components/schemas/FilingRef" }
+    FilingRef:
+      type: object
+      required: [accessionNumber, form, filedOn, url]
+      properties:
+        accessionNumber: { type: string, example: "0000200406-24-000013" }
+        form: { type: string, enum: ["10-K", "10-K/A", "10-KT", "10-KT/A"] }
+        filedOn: { type: string, format: date }
+        url: { type: string, format: uri }
+    FactCell:
+      type: object
+      required: [periodIndex, status]
+      description: One fact for one period. Exactly one of `current` or `gap` is set unless `status` is `UNKNOWN_AS_OF`.
+      properties:
+        periodIndex: { type: integer, description: "Index into FactTable.periods" }
+        status: { type: string, enum: [VALUE, GAP, UNKNOWN_AS_OF] }
+        current: { oneOf: [ { $ref: "#/components/schemas/FactValue" }, { type: "null" } ] }
+        restated: { type: boolean, description: "True when `history` is not empty" }
+        history: { type: array, items: { $ref: "#/components/schemas/FactValue" }, description: "Earlier values for the same period, oldest first" }
+        gap:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [reason]
+              properties:
+                reason: { type: string, enum: [NOT_REPORTED, NO_MAPPED_LINE, FAILED_CHECK] }
+                checkName: { type: [string, "null"], example: NON_NEGATIVE }
+                rawValue: { type: [string, "null"] }
+                rawUnit: { type: [string, "null"] }
+                filing: { oneOf: [ { $ref: "#/components/schemas/FilingRef" }, { type: "null" } ] }
+    FactRow:
+      type: object
+      required: [factKey, cells]
+      properties:
+        factKey: { type: string, example: operating_income, description: "Key into /api/v1/metrics" }
+        cells: { type: array, items: { $ref: "#/components/schemas/FactCell" } }
+    FactTable:
+      type: object
+      required: [companyId, asOf, currentView, periods, rows, factRulesVersion]
+      properties:
+        companyId: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        currentView: { type: boolean, description: "True when asOf is today; gaps are included only then" }
+        factRulesVersion: { type: [string, "null"] }
+        periods:
+          type: array
+          description: Newest first
+          items:
+            type: object
+            required: [fiscalYear, kind, periodEnd]
+            properties:
+              fiscalYear: { type: integer }
+              kind: { type: string, enum: [ANNUAL, TRANSITION] }
+              periodStart: { type: [string, "null"], format: date }
+              periodEnd: { type: string, format: date }
+        rows: { type: array, items: { $ref: "#/components/schemas/FactRow" } }
+
+    MetricDefinition:
+      type: object
+      required: [key, name, statementGroup, sortOrder, shortMeaning, explanation, feeds, scorecards, unitKind, optional]
+      properties:
+        key: { type: string, example: interest_expense }
+        name: { type: string }
+        statementGroup: { type: string, enum: [INCOME_STATEMENT, BALANCE_SHEET, CASH_FLOW, SHARES, FINANCIALS, REIT] }
+        sortOrder: { type: integer }
+        shortMeaning: { type: string }
+        explanation: { type: string }
+        feeds: { type: string }
+        scorecards: { type: array, items: { $ref: "#/components/schemas/ScorecardModel" } }
+        unitKind: { type: string, enum: [MONEY, SHARES, PER_SHARE] }
+        optional: { type: boolean }
+
+    CoverageIssue:
+      type: string
+      enum: [SHORT_HISTORY, GAPS, STALE, SIZE_UNKNOWN]
+    CoverageSummary:
+      type: object
+      required: [loaded, activeCompanies, companiesWithTenYears, staleCompanies, sizeUnknownCompanies, gapsByFact]
+      properties:
+        loaded: { type: boolean, description: "False until the first fundamentals load; counts are then 0 and must not be shown as results" }
+        activeCompanies: { type: integer }
+        companiesWithTenYears: { type: integer, description: "Every core fact of the company's scorecard has >= 10 fiscal years" }
+        shortHistoryCompanies: { type: integer }
+        staleCompanies: { type: integer }
+        sizeUnknownCompanies: { type: integer }
+        gapsByFact:
+          type: array
+          description: Ordered by total gaps, descending
+          items:
+            type: object
+            required: [factKey, notReported, noMappedLine, failedCheck]
+            properties:
+              factKey: { type: string }
+              notReported: { type: integer }
+              noMappedLine: { type: integer }
+              failedCheck: { type: integer }
+        computedAt: { type: [string, "null"], format: date-time }
+    CoverageCompany:
+      type: object
+      required: [companyId, name, primaryListing, minCoreYears, gapCount, stale]
+      properties:
+        companyId: { type: string, format: uuid }
+        name: { type: string }
+        primaryListing: { $ref: "#/components/schemas/Security" }
+        scorecardModel: { $ref: "#/components/schemas/ScorecardModel" }
+        minCoreYears: { type: integer }
+        gapCount: { type: integer }
+        lastFiscalYearEnd: { type: [string, "null"], format: date }
+        lastAnnualFiledOn: { type: [string, "null"], format: date }
+        stale: { type: boolean }
+    CoverageCompanyPage:
+      type: object
+      required: [items, page]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CoverageCompany" } }
+        page: { $ref: "#/components/schemas/PageMetadata" }
+
+    JobRun:
+      description: "001's JobRun with one added optional field (additive)."
+      type: object
+      properties:
+        ruleSetVersion: { type: [string, "null"], example: "fact-rules@1.0.0", description: "Rule set used by a data job; null for the heartbeat" }
+
+  examples:
+    CompanyPageApple:
+      value:
+        items:
+          - id: 6b1f0c52-7d0e-4f4a-9c55-2f2a8a1d3e10
+            cik: 320193
+            name: Apple Inc.
+            listings: [ { exchange: XNAS, ticker: AAPL } ]
+            sector: Electronic Computers
+            scorecardModel: GENERAL
+            cyclical: false
+            publicFloat: { amount: "2628553000000.00", currency: USD }
+            publicFloatAsOf: "2025-03-31"
+            sizeUnknown: false
+            yearsAvailable: 17
+            status: ACTIVE
+            inactiveReason: null
+            inactiveSince: null
+        page: { number: 0, size: 50, totalElements: 1, totalPages: 1 }
+    CompanyDetailAlphabet:
+      value:
+        id: 0d9e5a4b-1c2f-4e7a-8b3d-5f6a7b8c9d01
+        cik: 1652044
+        name: Alphabet Inc.
+        listings: [ { exchange: XNAS, ticker: GOOGL }, { exchange: XNAS, ticker: GOOG } ]
+        sector: Services-Computer Programming, Data Processing, Etc.
+        scorecardModel: GENERAL
+        cyclical: false
+        publicFloat: { amount: "1850000000000.00", currency: USD }
+        publicFloatAsOf: "2025-06-30"
+        sizeUnknown: false
+        yearsAvailable: 11
+        status: ACTIVE
+        inactiveReason: null
+        inactiveSince: null
+        listingDetails:
+          - { id: 1e2f3a4b-0000-4000-8000-000000000001, security: { exchange: XNAS, ticker: GOOGL }, currency: USD, primary: true, listedFrom: "2026-12-13", delistedOn: null, formerTickers: [] }
+          - { id: 1e2f3a4b-0000-4000-8000-000000000002, security: { exchange: XNAS, ticker: GOOG }, currency: USD, primary: false, listedFrom: "2026-12-13", delistedOn: null, formerTickers: [] }
+        formerNames: [ "Google Inc." ]
+        country: US
+        reportingStandard: US_GAAP
+        sicCode: 7370
+        fiscalYearEnd: "12-31"
+        universeRulesVersion: universe-rules@1.0.0
+        factRulesVersion: fact-rules@1.0.0
+        firstSeenAt: "2026-12-13T02:04:11Z"
+        factsLoadedAt: "2026-12-13T04:03:52Z"
+        secFilingsUrl: "https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001652044&type=10-K"
+    FactTableJnj:
+      summary: Johnson & Johnson, current view, two periods and two facts (values illustrative)
+      value:
+        companyId: 2a7c9e10-3b4d-4f5e-8a6b-7c8d9e0f1a2b
+        asOf: "2026-12-10"
+        currentView: true
+        factRulesVersion: fact-rules@1.0.0
+        periods:
+          - { fiscalYear: 2025, kind: ANNUAL, periodStart: "2024-12-30", periodEnd: "2025-12-28" }
+          - { fiscalYear: 2024, kind: ANNUAL, periodStart: "2024-01-01", periodEnd: "2024-12-29" }
+        rows:
+          - factKey: operating_income
+            cells:
+              - periodIndex: 0
+                status: VALUE
+                current:
+                  value: "27900000000"
+                  unit: USD
+                  currency: USD
+                  concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+                  fallback: true
+                  filing: { accessionNumber: "0000200406-26-000011", form: "10-K", filedOn: "2026-02-12", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040626000011/" }
+                restated: false
+                history: []
+                gap: null
+              - periodIndex: 1
+                status: VALUE
+                current:
+                  value: "17540000000"
+                  unit: USD
+                  currency: USD
+                  concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+                  fallback: true
+                  filing: { accessionNumber: "0000200406-25-000038", form: "10-K", filedOn: "2025-02-13", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/" }
+                restated: false
+                history: []
+                gap: null
+          - factKey: gross_profit
+            cells:
+              - { periodIndex: 0, status: GAP, current: null, restated: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
+              - { periodIndex: 1, status: GAP, current: null, restated: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
+    MetricsTwo:
+      value:
+        items:
+          - key: revenue
+            name: Revenue
+            statementGroup: INCOME_STATEMENT
+            sortOrder: 1
+            shortMeaning: Total sales to customers
+            explanation: Total sales to customers in the fiscal year.
+            feeds: Growth rate; denominator of every margin; Piotroski asset turnover; Altman sales / assets; Beneish sales growth; the starting point of the valuation model.
+            scorecards: [GENERAL, FINANCIAL, REIT]
+            unitKind: MONEY
+            optional: false
+          - key: interest_expense
+            name: Interest expense
+            statementGroup: INCOME_STATEMENT
+            sortOrder: 6
+            shortMeaning: What it pays on its debt
+            explanation: Interest charged on the company's borrowings in the year.
+            feeds: Interest coverage = operating income ÷ interest; below ~6× is a balance-sheet warning.
+            scorecards: [GENERAL, REIT]
+            unitKind: MONEY
+            optional: false
+        page: { number: 0, size: 100, totalElements: 2, totalPages: 1 }
+    CoverageLoaded:
+      value:
+        loaded: true
+        activeCompanies: 1487
+        companiesWithTenYears: 1121
+        shortHistoryCompanies: 366
+        staleCompanies: 9
+        sizeUnknownCompanies: 3
+        gapsByFact:
+          - { factKey: interest_expense, notReported: 812, noMappedLine: 140, failedCheck: 0 }
+          - { factKey: gross_profit, notReported: 640, noMappedLine: 95, failedCheck: 2 }
+        computedAt: "2026-12-13T04:41:07Z"
+    CoverageEmpty:
+      value: { loaded: false, activeCompanies: 0, companiesWithTenYears: 0, shortHistoryCompanies: 0, staleCompanies: 0, sizeUnknownCompanies: 0, gapsByFact: [], computedAt: null }
+    CoverageStalePage:
+      value:
+        items:
+          - companyId: 7f1e2d3c-4b5a-4968-8776-655443322110
+            name: Example Holdings Corp
+            primaryListing: { exchange: XNYS, ticker: EXH }
+            scorecardModel: GENERAL
+            minCoreYears: 12
+            gapCount: 0
+            lastFiscalYearEnd: "2025-06-30"
+            lastAnnualFiledOn: "2024-09-12"
+            stale: true
+        page: { number: 0, size: 50, totalElements: 1, totalPages: 1 }

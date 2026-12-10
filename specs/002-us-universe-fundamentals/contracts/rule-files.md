@@ -1,0 +1,113 @@
+# Contract: worker rule files
+
+**Feature**: `002-us-universe-fundamentals`. Named, versioned configuration (Constitution II,
+architecture §5) in `hl-invest-worker/rules/`. Each file is validated by a pydantic model at
+start; any change to its content requires a version bump (a unit test compares the file's hash
+with a committed `rules/VERSIONS.lock` entry). Research: R-105, R-107, R-109, R-111, R-112, R-114.
+
+## `rules/universe-rules.yaml` (v1.0.0, shape)
+
+```yaml
+version: 1.0.0
+size_threshold_usd: "2000000000"
+public_float_lookback_quarters: 8
+max_annual_report_age_months: 18
+exchanges:                       # SEC tickers-file name -> ISO 10383 MIC
+  NYSE: XNYS
+  Nasdaq: XNAS
+annual_report_forms: ["10-K", "10-K/A", "10-KT", "10-KT/A"]
+excluded_sic_codes: [6770, 6722, 6726, 6221]
+allowed_entity_types: [operating]
+excluded_ticker_patterns: ['-WT$', '-WS$', '-U$', '-UN$', '-R$', '-RT$', '-P[A-Z]*$']
+primary_listing_rule: SEC_FIRST_LISTED
+classification:                  # first match wins; default GENERAL
+  - { scorecard: REIT,      sic: [[6798, 6798]] }
+  - { scorecard: FINANCIAL, sic: [[6000, 6199], [6200, 6299], [6300, 6411]] }
+cyclical_sic_ranges:
+  - [1000, 1499]
+  - [1520, 1531]
+  - [2600, 2631]
+  - [2810, 2821]
+  - [2900, 2999]
+  - [3310, 3399]
+  - [3711, 3716]
+  - [4400, 4499]
+  - [4512, 4512]
+```
+
+## `rules/fact-rules.yaml` (v1.0.0, shape)
+
+```yaml
+version: 1.0.0
+annual_forms: ["10-K", "10-K/A", "10-KT", "10-KT/A"]
+annual_duration_days: [350, 380]
+instant_fye_tolerance_days: 3
+stale_after_months: 15
+fetch_failure_share: "0.05"
+
+facts:
+  revenue:
+    period: duration
+    unit: USD
+    concepts:
+      - us-gaap:Revenues
+      - us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
+      - us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax
+      - us-gaap:SalesRevenueNet
+      - us-gaap:SalesRevenueGoodsNet
+    checks: [UNIT_MATCHES, NON_NEGATIVE, MAGNITUDE]
+  operating_income:
+    period: duration
+    unit: USD
+    concepts: [us-gaap:OperatingIncomeLoss]
+    fallback_fact: pretax_income          # value marked is_fallback = true
+    checks: [UNIT_MATCHES, MAGNITUDE]
+  diluted_shares:
+    period: duration
+    unit: shares
+    concepts:
+      - us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding
+      - us-gaap:WeightedAverageNumberOfShareOutstandingBasicAndDiluted
+    checks: [UNIT_MATCHES, POSITIVE, MAGNITUDE]
+  public_float:
+    period: cover                     # dated at fiscal Q2 end; attached to its 10-K's fiscal year
+    unit: USD
+    concepts: [dei:EntityPublicFloat]
+    checks: [UNIT_MATCHES, POSITIVE]
+  # … every key in docs/metrics.md (≈ 35 entries)
+
+core_facts:
+  GENERAL:   [revenue, operating_income, pretax_income, net_income, operating_cash_flow, capex,
+              total_assets, equity, long_term_debt, cash, diluted_shares]
+  FINANCIAL: [revenue, net_income, total_assets, equity, diluted_shares, net_interest_income,
+              credit_loss_provision]
+  REIT:      [revenue, operating_income, pretax_income, net_income, operating_cash_flow,
+              total_assets, equity, long_term_debt, cash, diluted_shares, real_estate_depreciation]
+
+not_applicable:                   # facts that produce no gaps for this scorecard
+  FINANCIAL: [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
+              real_estate_depreciation, gain_on_property_sales]
+  GENERAL:   [net_interest_income, credit_loss_provision, noninterest_expense,
+              real_estate_depreciation, gain_on_property_sales]
+  REIT:      [cost_of_revenue, gross_profit, net_interest_income, credit_loss_provision,
+              noninterest_expense]
+optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
+```
+
+## Validation rules (pydantic, at start)
+
+- `version` is semantic; every fact key exists in `fact_definitions` (checked by an integration
+  test against the Flyway schema, research R-113), and every `core_facts`/`not_applicable` key is
+  a defined fact.
+- Concepts are `us-gaap:` or `dei:` names; no duplicates within a fact.
+- A `fallback_fact` exists and has no fallback of its own (no chains).
+- Check names are from the fixed set `UNIT_MATCHES`, `NON_NEGATIVE`, `POSITIVE`,
+  `NOT_ABOVE_TOTAL_ASSETS`, `MAGNITUDE`.
+- SIC ranges are ordered pairs within 100–9999.
+
+## Golden tests
+
+Every mapping and check has fixed, hand-checked expected outputs (Constitution VI) on the
+fixture companies in research R-108: per company and fiscal year, the expected value, concept,
+fallback flag and gap reason for each core fact; plus the restatement, 52/53-week, transition and
+failed-check synthetic cases.
