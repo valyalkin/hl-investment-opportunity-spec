@@ -152,7 +152,7 @@ Index `(company_id, filed_on DESC)`. Insert-only (`ON CONFLICT DO NOTHING`).
 | `period_start` | `date` | yes | Null for instant facts |
 | `period_end` | `date` | no | `>= period_start` |
 | `value` | `numeric(28,6)` | no | Exact; never a gap placeholder |
-| `unit` | `varchar(16)` | no | `USD`, `shares`, `USD/shares` |
+| `unit` | `varchar(16)` | no | As reported: ISO 4217 code (`USD`, `EUR`), `shares`, or `<code>/shares`; never converted |
 | `currency` | `char(3)` | yes | ISO 4217 for money and per-share; null for shares |
 | `concept` | `varchar(160)` | no | e.g. `us-gaap:OperatingIncomeLoss` |
 | `is_fallback` | `boolean` | no | True when taken through `fallback_fact` |

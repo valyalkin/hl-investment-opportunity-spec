@@ -49,32 +49,32 @@ fetch_failure_share: "0.05"
 facts:
   revenue:
     period: duration
-    unit: USD
+    unit: MONEY
     concepts:
       - us-gaap:Revenues
       - us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax
       - us-gaap:RevenueFromContractWithCustomerIncludingAssessedTax
       - us-gaap:SalesRevenueNet
       - us-gaap:SalesRevenueGoodsNet
-    checks: [UNIT_MATCHES, NON_NEGATIVE, MAGNITUDE]
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
   operating_income:
     period: duration
-    unit: USD
+    unit: MONEY
     concepts: [us-gaap:OperatingIncomeLoss]
     fallback_fact: pretax_income          # value marked is_fallback = true
-    checks: [UNIT_MATCHES, MAGNITUDE]
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, MAGNITUDE]
   diluted_shares:
     period: duration
-    unit: shares
+    unit: SHARES
     concepts:
       - us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding
       - us-gaap:WeightedAverageNumberOfShareOutstandingBasicAndDiluted
     checks: [UNIT_MATCHES, POSITIVE, MAGNITUDE]
   public_float:
     period: cover                     # dated at fiscal Q2 end; attached to its 10-K's fiscal year
-    unit: USD
+    unit: MONEY
     concepts: [dei:EntityPublicFloat]
-    checks: [UNIT_MATCHES, POSITIVE]
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, POSITIVE]
   # … every key in docs/metrics.md (≈ 35 entries)
 
 core_facts:
@@ -102,8 +102,12 @@ optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NO
   a defined fact.
 - Concepts are `us-gaap:` or `dei:` names; no duplicates within a fact.
 - A `fallback_fact` exists and has no fallback of its own (no chains).
-- Check names are from the fixed set `UNIT_MATCHES`, `NON_NEGATIVE`, `POSITIVE`,
-  `NOT_ABOVE_TOTAL_ASSETS`, `MAGNITUDE`.
+- `unit` is a unit kind matching `fact_definitions.unit_kind`: `MONEY` (any ISO 4217 code, e.g.
+  `USD`, `EUR`), `SHARES` (`shares`) or `PER_SHARE` (`<code>/shares`). Amounts are never
+  converted in this feature.
+- Check names are from the fixed set `UNIT_MATCHES`, `SINGLE_CURRENCY`, `NON_NEGATIVE`,
+  `POSITIVE`, `NOT_ABOVE_TOTAL_ASSETS`, `MAGNITUDE`. Every `MONEY` and `PER_SHARE` fact carries
+  `SINGLE_CURRENCY`.
 - SIC ranges are ordered pairs within 100–9999.
 
 ## Golden tests

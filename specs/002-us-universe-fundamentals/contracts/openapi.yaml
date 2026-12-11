@@ -313,7 +313,7 @@ components:
       required: [value, unit, concept, fallback, filing, source]
       properties:
         value: { type: string, pattern: "^-?\\d+(\\.\\d+)?$", description: Exact decimal }
-        unit: { type: string, enum: [USD, shares, USD/shares] }
+        unit: { type: string, pattern: "^([A-Z]{3}|shares|[A-Z]{3}/shares)$", example: USD, description: "As reported, never converted: ISO 4217 code for money, `shares`, or `<code>/shares`" }
         currency: { type: [string, "null"] }
         concept: { type: string, example: "us-gaap:OperatingIncomeLoss" }
         fallback: { type: boolean, description: "True when taken from the fact's documented fallback (e.g. pre-tax income for operating income)" }

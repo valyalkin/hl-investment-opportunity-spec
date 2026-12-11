@@ -247,7 +247,9 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **Public float missing from the latest annual report**: the company is not admitted; an
   already-active company keeps its status and is listed in coverage as "size unknown".
 - **Facts reported in a currency other than USD**: stored and shown in the reported currency
-  with its code; never converted in this feature.
+  with its code; never converted in this feature. A fact reported in two currencies for the same
+  period is a gap (failed check). Public float is read in USD only (the size threshold is in
+  USD), so a company that reports its float only in another currency counts as having no float.
 - **SEC service slow, erroring or rate-limiting**: the job slows down and retries; companies not
   fetched in this run keep their previous data, the run records how many failed, and the run is
   marked failed if more than a set share of companies could not be fetched.

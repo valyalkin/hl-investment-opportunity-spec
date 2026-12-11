@@ -165,7 +165,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 
 - **Decision**:
   - `rules/fact-rules.yaml` lists, per fact key (the keys in docs/metrics.md), an ordered list of
-    `us-gaap` or `dei` concepts, the expected unit (`USD`, `shares`, `USD/shares`) and the period
+    `us-gaap` or `dei` concepts, the expected unit kind (`MONEY`, `SHARES`, `PER_SHARE`) and the period
     kind (`duration` or `instant`). Phase 0's lists (`phase0/src/phase0/edgar_check.py`, minus
     `ifrs-full`) are the starting point, extended to the full set.
   - **Fallback between facts**: a fact may declare `fallback_fact` (only
@@ -214,11 +214,12 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 
   | Check | Facts |
   |---|---|
-  | `UNIT_MATCHES` | all: the unit must be the fact's expected unit |
+  | `UNIT_MATCHES` | all: `MONEY` → a 3-letter ISO 4217 code (`USD`, `EUR`, …); `SHARES` → `shares`; `PER_SHARE` → `<code>/shares` |
+  | `SINGLE_CURRENCY` | money and per-share facts: if the company reports the fact for the same period in two currencies, every value of that period fails (no currency is picked) |
   | `NON_NEGATIVE` | revenue, cost of revenue, total assets, current assets/liabilities, cash, receivables, PP&E, total liabilities, debts, capex, D&A, interest expense, dividends, buybacks, SBC |
   | `POSITIVE` | total assets, diluted shares, shares outstanding, public float |
   | `NOT_ABOVE_TOTAL_ASSETS` | cash, current assets, receivables, PP&E (same period) |
-  | `MAGNITUDE` | absolute value < 10¹⁴ (USD) or < 10¹³ (shares) |
+  | `MAGNITUDE` | absolute value < 10¹⁴ (money, any currency, unconverted) or < 10¹³ (shares) |
 
   Capex, dividends and buybacks are stored as positive outflows (the us-gaap `Payments…`
   concepts are already positive).
@@ -330,9 +331,10 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 - **Contract change**: additive only (new paths, new optional field), so it stays **v1, backward
   compatible** (Constitution IX).
 - Exchange in the API is the ISO 10383 MIC (`NYSE` → `XNYS`, `Nasdaq` → `XNAS`); the mapping is
-  in `universe-rules.yaml`. Amounts are `{ "amount": "391035000000", "currency": "USD" }`; share
-  counts are `{ "amount": "15408095000", "unit": "shares" }`; per-share values use
-  `currency` + `unit: "per_share"`.
+  in `universe-rules.yaml`. Money fields on companies (public float) are `{ "amount": "391035000000", "currency": "USD" }`.
+  Fact values are `{ "value", "unit", "currency" }` in the reported unit, never converted:
+  money `unit` is the ISO 4217 code (`USD`, `EUR`), share counts `shares`, per-share
+  `<code>/shares`; `currency` is the code for money and per-share values, null for shares.
 - **`/metrics` is paginated** like every collection (Constitution IX), with a page size of 100
   so the whole guide (≈ 35 entries) arrives in one call. No exception to the paging rule.
 
