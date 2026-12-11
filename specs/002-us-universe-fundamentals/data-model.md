@@ -161,14 +161,16 @@ Index `(company_id, filed_on DESC)`. Insert-only (`ON CONFLICT DO NOTHING`).
 | `source` | `varchar(16)` | no | `CHECK IN ('EDGAR')`; copied from the filing so point-in-time reads need no join |
 | `retrieved_at` | `timestamptz` | no | |
 | `rules_version` | `varchar(32)` | no | `fact-rules` version that mapped it |
+| `change_kind` | `varchar(16)` | no | `CHECK IN ('ORIGINAL','RESTATEMENT','SPLIT')`, set at insert: `ORIGINAL` for the first row of a period; `SPLIT` when a `SHARES`/`PER_SHARE` fact's new ÷ previous value is within tolerance of a configured split ratio; otherwise `RESTATEMENT` (R-111) |
 
 - UNIQUE `(company_id, fact_key, period_end, period_start, accession_number)` (NULLs not
   distinct); inserts are `ON CONFLICT DO NOTHING`.
 - Index `(company_id, fact_key, period_end, filed_on DESC)` for the as-of query (R-116).
 - **Never updated or deleted** (FR-011). A row is inserted only when its period is new or its
   value differs from the latest stored row for that period (R-110).
-- **Restated** (derived at read time): a period with more than one row filed on or before
-  `asOf`; the latest is current, the others are `history`.
+- **Restated / split-adjusted** (derived at read time): a period with more than one row filed on
+  or before `asOf`; the latest is current, the others are `history`. `restated` is true when a
+  row in that set has `change_kind = RESTATEMENT`, `splitAdjusted` when one has `SPLIT`.
 - If a rule version changes how a fact is mapped (a different concept for the same period), the
   new mapping's value is inserted as a new row only if it differs; the `concept` and
   `rules_version` columns show which mapping produced each row.

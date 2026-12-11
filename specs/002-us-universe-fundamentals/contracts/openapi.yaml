@@ -310,7 +310,7 @@ components:
 
     FactValue:
       type: object
-      required: [value, unit, concept, fallback, filing, source]
+      required: [value, unit, concept, fallback, filing, source, changeKind]
       properties:
         value: { type: string, pattern: "^-?\\d+(\\.\\d+)?$", description: Exact decimal }
         unit: { type: string, pattern: "^([A-Z]{3}|shares|[A-Z]{3}/shares)$", example: USD, description: "As reported, never converted: ISO 4217 code for money, `shares`, or `<code>/shares`" }
@@ -318,6 +318,7 @@ components:
         concept: { type: string, example: "us-gaap:OperatingIncomeLoss" }
         fallback: { type: boolean, description: "True when taken from the fact's documented fallback (e.g. pre-tax income for operating income)" }
         source: { type: string, enum: [EDGAR], example: EDGAR, description: "Provider the value was retrieved from (Constitution III)" }
+        changeKind: { type: string, enum: [ORIGINAL, RESTATEMENT, SPLIT], description: "ORIGINAL for the first value of a period; RESTATEMENT or SPLIT for a later value that replaced an earlier one" }
         filing: { $ref: "#/components/schemas/FilingRef" }
     FilingRef:
       type: object
@@ -335,7 +336,8 @@ components:
         periodIndex: { type: integer, description: "Index into FactTable.periods" }
         status: { type: string, enum: [VALUE, GAP, UNKNOWN_AS_OF] }
         current: { oneOf: [ { $ref: "#/components/schemas/FactValue" }, { type: "null" } ] }
-        restated: { type: boolean, description: "True when `history` is not empty" }
+        restated: { type: boolean, description: "True when an earlier value in `history` was replaced by a restatement (changeKind RESTATEMENT)" }
+        splitAdjusted: { type: boolean, description: "True when an earlier value in `history` was replaced by a stock-split adjustment (changeKind SPLIT)" }
         history: { type: array, items: { $ref: "#/components/schemas/FactValue" }, description: "Earlier values for the same period, oldest first" }
         gap:
           oneOf:
@@ -513,8 +515,10 @@ components:
                   concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
                   fallback: true
                   source: EDGAR
+                  changeKind: ORIGINAL
                   filing: { accessionNumber: "0000200406-26-000011", form: "10-K", filedOn: "2026-02-12", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040626000011/" }
                 restated: false
+                splitAdjusted: false
                 history: []
                 gap: null
               - periodIndex: 1
@@ -526,14 +530,16 @@ components:
                   concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
                   fallback: true
                   source: EDGAR
+                  changeKind: ORIGINAL
                   filing: { accessionNumber: "0000200406-25-000038", form: "10-K", filedOn: "2025-02-13", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/" }
                 restated: false
+                splitAdjusted: false
                 history: []
                 gap: null
           - factKey: gross_profit
             cells:
-              - { periodIndex: 0, status: GAP, current: null, restated: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
-              - { periodIndex: 1, status: GAP, current: null, restated: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
+              - { periodIndex: 0, status: GAP, current: null, restated: false, splitAdjusted: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
+              - { periodIndex: 1, status: GAP, current: null, restated: false, splitAdjusted: false, history: [], gap: { reason: NOT_REPORTED, checkName: null, rawValue: null, rawUnit: null, filing: null } }
     MetricsTwo:
       value:
         items:

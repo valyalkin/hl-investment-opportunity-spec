@@ -45,6 +45,9 @@ annual_duration_days: [350, 380]
 instant_fye_tolerance_days: 3
 stale_after_months: 15
 fetch_failure_share: "0.05"
+split_ratios: ["2", "3", "4", "5", "7", "8", "10", "15", "20", "3/2",
+               "1/2", "1/3", "1/4", "1/5", "1/10", "1/20"]   # forward and reverse splits
+split_ratio_tolerance: "0.005"
 
 facts:
   revenue:
@@ -109,6 +112,8 @@ optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NO
   `POSITIVE`, `NOT_ABOVE_TOTAL_ASSETS`, `MAGNITUDE`. Every `MONEY` and `PER_SHARE` fact carries
   `SINGLE_CURRENCY`.
 - SIC ranges are ordered pairs within 100–9999.
+- `split_ratios` are positive rationals (`n` or `n/m`), no duplicates; `split_ratio_tolerance`
+  is between 0 and 0.05.
 
 ## Golden tests
 

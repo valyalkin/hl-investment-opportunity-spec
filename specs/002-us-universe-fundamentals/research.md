@@ -201,6 +201,12 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     (company, fact, period start, period end) is new, or its value differs from the latest stored
     row for that period. Comparatives repeated unchanged in later 10-Ks are not stored again; the
     first filing date of a value is what point-in-time needs.
+  - **Stock splits**: a later 10-K reports earlier years' share counts on the post-split basis.
+    Each changed row records `change_kind`: `SPLIT` when a share or per-share fact's new ÷
+    previous value is within 0.5% of a configured split ratio (`split_ratios` in
+    `fact-rules.yaml`), otherwise `RESTATEMENT` (the first row is `ORIGINAL`). Money facts are
+    never split-classified. 002 does not convert older years onto one basis; 003 brings split
+    history from the price provider and per-share series are computed split-adjusted from then.
   - Each filing, fact and public float records `source = 'EDGAR'` (Constitution III); later
     providers add their own codes.
   - Uniqueness: `(company_id, fact_key, period_end, period_start, accession_number)`; inserts use

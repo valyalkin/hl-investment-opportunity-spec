@@ -233,6 +233,11 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **Two filings report different values for the same year** (amendment or restatement): both are
   kept; the current view shows the latest filed, the "as known on" view the latest filed by that
   date.
+- **Stock split or reverse split**: a later annual report restates earlier years' share counts
+  on the new basis. Such a change (a clean split ratio such as ×2, ×4, ×7 or ÷10 on a share fact)
+  is labelled as a split adjustment, not as a restatement. Share facts are shown as filed; older
+  years not covered by the later report stay on the old basis in this feature. Putting the whole
+  series on one basis needs split history from the price provider (003).
 - **52/53-week or non-calendar fiscal years**: each fact is attached to the company's fiscal year
   as the company reports it, with the period's actual start and end dates shown.
 - **Fiscal year end changes**: the transition period is shown as its own period with its dates,
