@@ -455,7 +455,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **Unprofitable or early-stage companies** are not excluded here; quality scoring (004) decides
   how to treat them.
 - **Annual facts only**: quarterly facts, trailing-twelve-month values, insider trades (008) and
-  8-K events are out of scope.
+  8-K events are out of scope. Quarterly facts and TTM values are planned for 006
+  (docs/roadmap.md "Planned data extensions"); the schema's period kind is extended then.
 - **History depth**: all annual history available in EDGAR's structured data (typically from
   about 2009); the 10-year expectation is a coverage measure, not a cutoff.
 - **Primary listing rule**: the primary (and in this feature only) listing is the first

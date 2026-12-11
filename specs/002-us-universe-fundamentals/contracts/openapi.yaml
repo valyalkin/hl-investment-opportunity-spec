@@ -357,6 +357,7 @@ components:
       required: [factKey, cells]
       properties:
         factKey: { type: string, example: operating_income, description: "Key into /api/v1/metrics" }
+        primaryConcept: { type: [string, "null"], example: "us-gaap:OperatingIncomeLoss", description: "Most common concept among the row's current values; cells with another concept are filled from a secondary line" }
         cells: { type: array, items: { $ref: "#/components/schemas/FactCell" } }
     FactTable:
       type: object

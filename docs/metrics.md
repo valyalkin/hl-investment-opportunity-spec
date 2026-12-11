@@ -34,6 +34,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `pretax_income` | Pre-tax income | Profit after interest, before tax | Fallback for operating income; with tax, the effective tax rate |
 | `income_tax` | Income tax expense | Tax charged for the year | Effective tax rate, used to turn operating income into after-tax operating profit for ROIC |
 | `net_income` | Net income | Bottom-line profit for shareholders | ROE and ROA; **FCF conversion** (is profit backed by cash?); **accruals** (profit well above cash flow is a red flag); Piotroski positive profit; historical P/E for "cheap vs its own history" |
+| `preferred_dividends` | Preferred dividends (optional) | Dividends owed to preferred shareholders before common shareholders get anything | Earnings available to common shareholders = net income − preferred dividends, for EPS and P/E of banks and REITs that issue preferreds |
 | `goodwill_impairment` | Goodwill impairment (optional) | A write-down admitting that an acquisition was worth less than was paid; shown only in years it happens | Quality and governance flag: repeated impairments mean management overpays for acquisitions (004, 008) |
 
 ## 2. Balance sheet — what it owns and owes at year end
@@ -55,6 +56,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `total_debt` | Total debt | All interest-bearing borrowings: long-term, its current portion and short-term loans (derived when not reported as one line) | **Net debt = total debt − cash**; **net debt / EBITDA** (want below ~2.5×); invested capital in ROIC; subtracted from company value to get value per share. Excludes operating leases (next row); 004 decides whether to add them |
 | `operating_lease_liabilities` | Operating lease liabilities (optional) | Rent commitments the company has signed (stores, offices, aircraft), on the balance sheet since 2019 | **Lease-adjusted net debt and leverage** for retailers, restaurants and airlines; Altman Z and invested capital; aligning US figures with IFRS filers (Canada), where leases are counted as debt |
 | `equity` | Shareholders' equity | Book value: assets minus liabilities, owned by shareholders | Invested capital (equity + debt − cash) in ROIC; **ROE**; price-to-book (key for banks) |
+| `preferred_equity` | Preferred stock (optional) | The part of equity that belongs to preferred shareholders | Common book value = equity − preferred equity, for book and tangible book value per common share (banks, REITs) |
 | `retained_earnings` | Retained earnings | All profits ever kept rather than paid out | Altman Z: a long record of kept profits means a mature, resilient business |
 
 ## 3. Cash flow statement — where cash actually moved
@@ -90,6 +92,11 @@ Known limits:
 - **CET1** (a bank's core capital ratio) is usually not tagged in 10-K XBRL. It shows as a gap and the
   bank scorecard must work without it.
 - **FFO** is not a standard reported line; we compute an approximation from the facts above.
+  `real_estate_depreciation` often comes from total D&A, which also includes non-property
+  depreciation, so FFO is slightly overstated; 004 states this next to the figure.
+- **Utilities** (SIC 4900–4999) are on the general scorecard here. Regulated utilities carry high
+  debt by design, so general leverage thresholds would mark them all risky; 004 decides whether
+  they get their own thresholds or scorecard type.
 
 ## 6. How the facts combine into the decision
 

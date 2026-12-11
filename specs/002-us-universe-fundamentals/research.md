@@ -151,6 +151,9 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   | `GENERAL` | everything else, including 6200–6299 (brokers, exchanges, asset managers) |
   | `cyclical = true` | 1000–1499 (mining, coal, oil & gas, minerals), 2600–2631 (paper and pulp), 2810–2821 (basic chemicals), 2900–2999 (refining), 3310–3399 (primary metals), 3711–3716 (motor vehicles), 1531 and 1520–1529 (homebuilders), 4400–4499 (shipping), 4512 (airlines) |
 
+- **Known approximations for 004** (finance review 2026-12-11): utilities (SIC 4900–4999) stay
+  `GENERAL` in 002; their leverage needs separate thresholds or a type in 004. REIT FFO uses total
+  D&A where property depreciation is not reported separately (docs/metrics.md "Known limits").
 - **CIK exceptions** (`classification_exceptions` in `universe-rules.yaml`, versioned): bank
   holding companies filed under broker codes (SIC 6211) go to `BANK`: Goldman Sachs, Morgan
   Stanley, Charles Schwab. Each entry names the company and the reason.
@@ -199,6 +202,11 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     `goodwill_impairment` (`GoodwillImpairmentLoss`). All three are optional and apply to every
     scorecard type; they feed tangible book value (bank price-to-tangible-book, return on tangible
     equity), ROIC excluding goodwill and an impairment flag in 004.
+  - **Preferred shares** (finance review 2026-12-11): `preferred_dividends`
+    (`PreferredStockDividendsIncomeStatementImpact`, `DividendsPreferredStock`) and
+    `preferred_equity` (`PreferredStockValue`, `PreferredStockValueOutstanding`), optional, every
+    scorecard type: they turn net income and equity into amounts per **common** share for banks
+    and REITs that issue preferreds.
   - **Operating leases** (finance review 2026-12-11): `operating_lease_liabilities` =
     `OperatingLeaseLiability`, else derived sum of `OperatingLeaseLiabilityNoncurrent` (required)
     and `OperatingLeaseLiabilityCurrent` (optional). Optional (reported only from fiscal 2019, so
@@ -217,9 +225,17 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     are skipped). `total_debt` is not applicable to `BANK` (deposits and borrowings are the
     bank's raw material; the bank scorecard does not use net debt). Concept availability is
     re-checked on AAPL, KO and JPM when fixtures are recorded (tasks T026).
-  - **Choosing among concepts**: for each (fact, period), the highest-priority concept that has a
-    value for that period in any annual filing wins; all filings of that concept for that period
-    form its history. Consistent per period, and it handles relabelling (e.g. ASC 606 in 2018).
+  - **Choosing among concepts — one line per series** (revised in the finance review
+    2026-12-11): for each company and fact, the **primary concept** is the highest-priority
+    concept with values in at least half of the company's annual periods for that fact (if none
+    reaches half, the one with the most periods; ties go to priority). Every period uses the
+    primary concept when it has a value; other periods are filled from the remaining concepts in
+    priority order. All filings of the chosen concept for a period form its history. This keeps
+    a series on one definition (e.g. Apple's D&A spread over three concepts of different scope;
+    equity including vs excluding non-controlling interests), so year-over-year changes used by
+    Piotroski and the signals are not artefacts of a concept switch, while relabelling (e.g. ASC
+    606 revenue in 2018) is still bridged. The backend marks a cell whose concept differs from
+    its row's most common concept (`FactRow.primaryConcept`), so a switch is always visible.
   - **Annual periods only**: facts from forms `10-K`, `10-K/A`, `10-KT`, `10-KT/A`; durations
     of 350–380 days (52/53-week years included); instants dated on a fiscal-year end.
 - **Rationale**: architecture §4 (versioned mapping, fallbacks); Phase 0 findings.

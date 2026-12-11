@@ -32,7 +32,7 @@ Navigation (protected layout): **Home**, **Companies**, **Data status**, **Metri
 
 | Cell `status` | Shown |
 |---|---|
-| `VALUE` | Compact number with unit (`391.0 B`, `15.41 B sh`, `6.08 USD/sh`); a **F** marker when `fallback`; an **R** marker when `restated`; an **S** marker when `splitAdjusted` ("Adjusted for a stock split (×<ratio>) in a later filing"). Activating the cell opens a disclosure: exact value, currency/unit, concept, "fallback for <fact>" if any, "derived from <concepts>" if derived, form, accession number, filed date, period dates, link to the filing; and, when restated or split-adjusted, each earlier value with its filing, its change kind and, for splits, the ratio |
+| `VALUE` | Compact number with unit (`391.0 B`, `15.41 B sh`, `6.08 USD/sh`); a **F** marker when `fallback`; an **R** marker when `restated`; an **S** marker when `splitAdjusted` ("Adjusted for a stock split (×<ratio>) in a later filing"). Activating the cell opens a disclosure: exact value, currency/unit, concept, "fallback for <fact>" if any, "filled from a secondary line (most years use <primaryConcept>)" when the concept differs from the row's `primaryConcept`, "derived from <concepts>" if derived, form, accession number, filed date, period dates, link to the filing; and, when restated or split-adjusted, each earlier value with its filing, its change kind and, for splits, the ratio |
 | `GAP` | An em-dash in a hatched cell with a text label (`Not reported`, `No mapped line`, `Failed check: <check>`), never `0`; the disclosure shows the raw value and filing for failed checks |
 | `UNKNOWN_AS_OF` | "Not known on <asOf>" (muted) |
 
