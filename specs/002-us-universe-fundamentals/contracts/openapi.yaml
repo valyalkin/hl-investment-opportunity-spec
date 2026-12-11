@@ -224,7 +224,7 @@ components:
       description: ISO 10383 market identifier code
     ScorecardModel:
       type: string
-      enum: [GENERAL, FINANCIAL, REIT]
+      enum: [GENERAL, BANK, INSURANCE, REIT]
     CompanyStatus:
       type: string
       enum: [ACTIVE, INACTIVE]
@@ -551,7 +551,7 @@ components:
             shortMeaning: Total sales to customers
             explanation: Total sales to customers in the fiscal year.
             feeds: Growth rate; denominator of every margin; Piotroski asset turnover; Altman sales / assets; Beneish sales growth; the starting point of the valuation model.
-            scorecards: [GENERAL, FINANCIAL, REIT]
+            scorecards: [GENERAL, BANK, INSURANCE, REIT]
             unitKind: MONEY
             optional: false
           - key: interest_expense

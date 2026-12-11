@@ -23,7 +23,12 @@ excluded_ticker_patterns: ['-WT$', '-WS$', '-U$', '-UN$', '-R$', '-RT$', '-P[A-Z
 primary_listing_rule: SEC_FIRST_LISTED
 classification:                  # first match wins; default GENERAL
   - { scorecard: REIT,      sic: [[6798, 6798]] }
-  - { scorecard: FINANCIAL, sic: [[6000, 6199], [6200, 6299], [6300, 6411]] }
+  - { scorecard: BANK,      sic: [[6000, 6199]] }
+  - { scorecard: INSURANCE, sic: [[6300, 6411]] }   # 6200–6299 (brokers, exchanges) fall to GENERAL
+classification_exceptions:       # versioned; applied before the SIC table
+  - { cik: 886982,  scorecard: BANK, name: Goldman Sachs,  reason: bank holding company filed as SIC 6211 }
+  - { cik: 895421,  scorecard: BANK, name: Morgan Stanley, reason: bank holding company filed as SIC 6211 }
+  - { cik: 316709,  scorecard: BANK, name: Charles Schwab, reason: savings and loan holding company filed as SIC 6211 }
 cyclical_sic_ranges:
   - [1000, 1499]
   - [1520, 1531]
@@ -96,14 +101,17 @@ facts:
 core_facts:
   GENERAL:   [revenue, operating_income, pretax_income, net_income, operating_cash_flow, capex,
               total_assets, equity, long_term_debt, cash, diluted_shares]
-  FINANCIAL: [revenue, net_income, total_assets, equity, diluted_shares, net_interest_income,
+  BANK:      [revenue, net_income, total_assets, equity, diluted_shares, net_interest_income,
               credit_loss_provision]
+  INSURANCE: [revenue, net_income, total_assets, equity, diluted_shares]
   REIT:      [revenue, operating_income, pretax_income, net_income, operating_cash_flow,
               total_assets, equity, long_term_debt, cash, diluted_shares, real_estate_depreciation]
 
 not_applicable:                   # facts that produce no gaps for this scorecard
-  FINANCIAL: [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
-              total_debt,
+  BANK:      [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
+              total_debt, real_estate_depreciation, gain_on_property_sales]
+  INSURANCE: [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
+              net_interest_income, credit_loss_provision, noninterest_expense,
               real_estate_depreciation, gain_on_property_sales]
   GENERAL:   [net_interest_income, credit_loss_provision, noninterest_expense,
               real_estate_depreciation, gain_on_property_sales]

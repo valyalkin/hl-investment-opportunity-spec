@@ -38,7 +38,8 @@ status page shows coverage, gaps and stale data."
 - Q: Which facts count as "core" for the 10-years-of-history coverage measure? → A: A core set
   per scorecard type: General = the 11 Phase 0 facts; Financial = revenue, net income, total
   assets, equity, diluted shares, net interest income, provision for credit losses; REIT = the
-  General set minus capex, plus real-estate depreciation.
+  General set minus capex, plus real-estate depreciation. (Financial was split into Bank and
+  Insurance on 2026-12-11; see below.)
 - Q: Should the universe include companies that left the market before the first load? → A: No.
   The universe starts from today's listings; past members are out of scope and left to the
   Backtest feature. Companies that drop out after the first load are kept as inactive.
@@ -54,6 +55,12 @@ status page shows coverage, gaps and stale data."
   NYSE/Nasdaq ticker the SEC lists for the company (after dropping preferred, warrant, unit and
   right suffixes). Further share classes (e.g. GOOG, BRK-A) are added in 003, where the price
   provider identifies each security's type.
+- Q: Financial companies: one `FINANCIAL` scorecard type, or separate banks and insurers? → A:
+  Separate. Scorecard types are `GENERAL`, `BANK` (SIC 6000–6199), `INSURANCE` (SIC 6300–6411)
+  and `REIT`; brokers, exchanges and asset managers (SIC 6200–6299) are `GENERAL`, except a short,
+  named list of bank holding companies with broker codes (e.g. Goldman Sachs, Morgan Stanley,
+  Schwab) moved to `BANK` in the versioned classification table. Bank-only facts (net interest
+  income, credit-loss provisions) are core for `BANK` only (finance review 2026-12-11).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -62,8 +69,8 @@ status page shows coverage, gaps and stale data."
 A signed-in user opens "Companies" from the navigation. They see the companies the system
 follows: established US companies listed on NYSE or Nasdaq that file US annual reports, above
 the size threshold, with funds, ETFs and blank-check companies left out. Each row shows the
-company name, its ticker(s) and exchange, its sector, its scorecard type (General, Financial or
-REIT), a cyclical badge where it applies, its public float with the date it was measured, and how
+company name, its ticker(s) and exchange, its sector, its scorecard type (General, Bank, Insurance
+or REIT), a cyclical badge where it applies, its public float with the date it was measured, and how
 many years of financial history are available. The user can search by name or ticker, filter by
 exchange, scorecard type, cyclical flag and status, and sort. A company listed with several
 share classes (for example Alphabet's GOOGL and GOOG) appears once, under its primary ticker;
@@ -285,8 +292,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **FR-004**: Tickers MUST be treated as attributes of a listing, not identifiers: a ticker change
   updates the listing and keeps the former ticker with the dates it was used.
 - **FR-005**: Each company MUST be classified from its SEC industry code into a scorecard type
-  (`GENERAL`, `FINANCIAL`, `REIT`) and a cyclical flag, using a named, versioned classification
-  table; the company page MUST show the industry code and description the classification used.
+  (`GENERAL`, `BANK`, `INSURANCE`, `REIT`) and a cyclical flag, using a named, versioned
+  classification table (SIC ranges plus a named list of CIK exceptions); the company page MUST show the industry code and description the classification used.
 - **FR-006**: A company that no longer meets the universe rules MUST be marked inactive with the
   date and reason (below size threshold, no longer listed, no longer files, excluded type), and
   MUST never be deleted. A company that meets the rules again MUST become active again with the
@@ -300,7 +307,7 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **FR-008**: The system MUST load annual financial facts from each active company's annual
   reports (10-K and amendments) for every fiscal year available, for each fact listed in
   docs/metrics.md (income statement, balance sheet, cash flow, shares and cover-page facts, and
-  the Financials and REIT extras).
+  the bank and REIT extras).
 - **FR-009**: Each fact MUST be mapped from reported lines through a named, versioned mapping:
   for each fact an ordered list of reported lines with documented fallbacks (e.g. operating
   income falls back to pre-tax income). The mapping version MUST be recorded with each load.
@@ -347,8 +354,10 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   configuration:
   - `GENERAL`: revenue, operating income, pre-tax income, net income, operating cash flow, capex,
     total assets, equity, long-term debt, cash, diluted shares (the Phase 0 set);
-  - `FINANCIAL`: revenue, net income, total assets, equity, diluted shares, net interest income,
+  - `BANK`: revenue, net income, total assets, equity, diluted shares, net interest income,
     provision for credit losses;
+  - `INSURANCE`: revenue, net income, total assets, equity, diluted shares (insurance-specific
+    lines such as premiums and losses come with the insurance scorecard in 004);
   - `REIT`: the `GENERAL` set without capex, plus real-estate depreciation.
 
 **Metrics guide**
@@ -446,7 +455,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   NYSE/Nasdaq ticker the SEC lists for the company, until 003 adds further share classes and
   switches the rule to the most-traded class. Users cannot change it.
 - **Overrides**: there is no way in this feature to override a company's classification, exclusion
-  or a mapped value by hand; wrong results are fixed by changing the versioned configuration.
+  or a mapped value by hand outside the versioned configuration; wrong results are fixed by
+  changing that configuration (including its named list of classification exceptions by CIK).
 - **Schedule**: both jobs weekly (time set in deployment configuration), staleness 2 × schedule
   interval as in 001; refreshing after each new filing is deferred.
 - **Cost**: SEC EDGAR is free and needs no account or key; the only requirement is a contact

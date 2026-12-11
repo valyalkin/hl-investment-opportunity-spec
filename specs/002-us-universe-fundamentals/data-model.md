@@ -47,7 +47,7 @@ money rule).
 | `reporting_standard` | `varchar(16)` | no | `CHECK IN ('US_GAAP','IFRS')`; `'US_GAAP'` here |
 | `sic_code` | `smallint` | yes | Null only if EDGAR has none |
 | `sic_description` | `varchar(255)` | yes | |
-| `scorecard_model` | `varchar(16)` | no | `CHECK IN ('GENERAL','FINANCIAL','REIT')` |
+| `scorecard_model` | `varchar(16)` | no | `CHECK IN ('GENERAL','BANK','INSURANCE','REIT')` |
 | `cyclical` | `boolean` | no | |
 | `fiscal_year_end` | `char(4)` | yes | `MMDD` from `submissions` (e.g. `0927`) |
 | `public_float` | `numeric(20,2)` | yes | Latest float in USD |

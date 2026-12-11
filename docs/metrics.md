@@ -75,16 +75,16 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 
 | Key | Fact | Scorecard | In plain words / role |
 |---|---|---|---|
-| `net_interest_income` | Net interest income | Financials | A bank's core earnings: interest earned minus interest paid on deposits |
-| `credit_loss_provision` | Provision for credit losses | Financials | Money set aside for loans expected to go bad; rising provisions are the early stress signal for a bank |
-| `noninterest_expense` | Non-interest expense | Financials | Running costs, for the **efficiency ratio** (costs ÷ revenue, lower is better) |
+| `net_interest_income` | Net interest income | Banks | A bank's core earnings: interest earned minus interest paid on deposits |
+| `credit_loss_provision` | Provision for credit losses | Banks | Money set aside for loans expected to go bad; rising provisions are the early stress signal for a bank |
+| `noninterest_expense` | Non-interest expense | Banks | Running costs, for the **efficiency ratio** (costs ÷ revenue, lower is better) |
 | `real_estate_depreciation` | Depreciation of real estate | REITs | Needed for **FFO** (funds from operations ≈ net income + property depreciation − gains on property sales), the REIT equivalent of earnings |
 | `gain_on_property_sales` | Gains on sale of real estate | REITs | Subtracted in FFO, so one-off sales don't look like recurring earnings |
 
 Known limits:
 
 - **CET1** (a bank's core capital ratio) is usually not tagged in 10-K XBRL. It shows as a gap and the
-  Financials scorecard must work without it.
+  bank scorecard must work without it.
 - **FFO** is not a standard reported line; we compute an approximation from the facts above.
 
 ## 6. How the facts combine into the decision

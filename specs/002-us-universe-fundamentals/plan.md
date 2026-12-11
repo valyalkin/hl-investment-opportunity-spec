@@ -13,7 +13,7 @@ them with full provenance. Two new weekly worker jobs:
   `EntityPublicFloat` frames (size ≥ US$2B in ~8 requests for the whole market) and `submissions`
   for size candidates (form 10-K, SIC exclusions, operating entity). It upserts `companies` and
   `listings`, keeps ticker history, marks drop-outs inactive with a reason, and classifies each
-  company by SIC into `GENERAL`/`FINANCIAL`/`REIT` plus a cyclical flag.
+  company by SIC into `GENERAL`/`BANK`/`INSURANCE`/`REIT` plus a cyclical flag.
 - **`fundamentals-refresh`** fetches `companyfacts` only for companies with a new annual filing
   or a new rule version. It maps us-gaap/dei concepts to the ~35 facts in docs/metrics.md through
   a versioned rule file with ordered fallbacks, and derives fiscal years from period ends (not

@@ -138,11 +138,17 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   | Scorecard / flag | SIC codes |
   |---|---|
   | `REIT` | 6798 |
-  | `FINANCIAL` | 6000–6199 (banks, credit), 6200–6299 (brokers, exchanges), 6300–6411 (insurance) |
-  | `GENERAL` | everything else |
+  | `BANK` | 6000–6199 (banks, savings institutions, credit and card lenders), plus the CIK exceptions below |
+  | `INSURANCE` | 6300–6411 (insurance carriers and agents) |
+  | `GENERAL` | everything else, including 6200–6299 (brokers, exchanges, asset managers) |
   | `cyclical = true` | 1000–1499 (mining, coal, oil & gas, minerals), 2600–2631 (paper and pulp), 2810–2821 (basic chemicals), 2900–2999 (refining), 3310–3399 (primary metals), 3711–3716 (motor vehicles), 1531 and 1520–1529 (homebuilders), 4400–4499 (shipping), 4512 (airlines) |
 
-- **Rationale**: approach §3.3 (three scorecards; cyclicals excluded at first). SIC is the only
+- **CIK exceptions** (`classification_exceptions` in `universe-rules.yaml`, versioned): bank
+  holding companies filed under broker codes (SIC 6211) go to `BANK`: Goldman Sachs, Morgan
+  Stanley, Charles Schwab. Each entry names the company and the reason.
+- **Rationale**: approach §3.3 (separate models for banks and insurers; cyclicals excluded at
+  first). Revised 2026-12-11 (finance review): one `FINANCIAL` type made insurers, exchanges and
+  asset managers fail bank-only core facts forever. SIC is the only
   industry code in EDGAR. Misclassifications are fixed by a new rule-set version (spec: no manual
   overrides).
 
@@ -188,7 +194,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     `short_term_borrowings` (optional) = `ShortTermBorrowings`, `CommercialPaper`,
     `OtherShortTermBorrowings`; `total_debt` = `DebtCurrent + long_term_debt` when `DebtCurrent`
     is reported, else the sum of the three (missing `long_term_debt` → gap; missing optional parts
-    are skipped). `total_debt` is not applicable to `FINANCIAL` (deposits and borrowings are the
+    are skipped). `total_debt` is not applicable to `BANK` (deposits and borrowings are the
     bank's raw material; the bank scorecard does not use net debt). Concept availability is
     re-checked on AAPL, KO and JPM when fixtures are recorded (tasks T026).
   - **Choosing among concepts**: for each (fact, period), the highest-priority concept that has a
@@ -306,12 +312,14 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 - **Decision**: In `fact-rules.yaml`:
   - Core `GENERAL`: revenue, operating_income, pretax_income, net_income, operating_cash_flow,
     capex, total_assets, equity, long_term_debt, cash, diluted_shares.
-  - Core `FINANCIAL`: revenue, net_income, total_assets, equity, diluted_shares,
+  - Core `BANK`: revenue, net_income, total_assets, equity, diluted_shares,
     net_interest_income, credit_loss_provision.
+  - Core `INSURANCE`: revenue, net_income, total_assets, equity, diluted_shares.
   - Core `REIT`: the `GENERAL` core minus capex, plus real_estate_depreciation.
-  - **Applicable** (for gaps): `GENERAL` all general facts; `FINANCIAL` excludes cost of revenue,
-    gross profit, current assets/liabilities, capex, PP&E; `REIT` excludes cost of revenue, gross
-    profit, PP&E and retained earnings (live check, R-111) and adds the REIT extras. The Financials extras apply only to `FINANCIAL`.
+  - **Applicable** (for gaps): `GENERAL` all general facts; `BANK` excludes cost of revenue,
+    gross profit, current assets/liabilities, capex, PP&E and total debt; `INSURANCE` excludes
+    the same except total debt (holding-company debt matters) plus the bank-only facts; `REIT` excludes cost of revenue, gross
+    profit, PP&E and retained earnings (live check, R-111) and adds the REIT extras. The bank extras apply only to `BANK`.
 - **One source of applicability**: the rule file's `not_applicable` lists are the source;
   `fact_definitions.scorecards` mirrors them for display (the frontend hides rows that do not
   apply), and an integration test (tasks T019) fails if the two differ.
