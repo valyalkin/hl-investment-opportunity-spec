@@ -79,6 +79,24 @@ facts:
     concepts: [us-gaap:LongTermDebtNoncurrent, us-gaap:LongTermDebtAndCapitalLeaseObligations]
     derive: {minus: [us-gaap:LongTermDebt, us-gaap:LongTermDebtCurrent]}   # only when no concept above
     checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
+  goodwill:
+    period: instant
+    unit: MONEY
+    concepts: [us-gaap:Goodwill]
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, NOT_ABOVE_TOTAL_ASSETS, MAGNITUDE]
+  intangibles:
+    period: instant
+    unit: MONEY
+    concepts: [us-gaap:IntangibleAssetsNetExcludingGoodwill]
+    derive:
+      sum: {required: [us-gaap:FiniteLivedIntangibleAssetsNet],
+            optional: [us-gaap:IndefiniteLivedIntangibleAssetsExcludingGoodwill]}
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, NOT_ABOVE_TOTAL_ASSETS, MAGNITUDE]
+  goodwill_impairment:
+    period: duration
+    unit: MONEY
+    concepts: [us-gaap:GoodwillImpairmentLoss]
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
   total_debt:
     period: instant
     unit: MONEY
@@ -119,7 +137,8 @@ not_applicable:                   # facts that produce no gaps for this scorecar
               real_estate_depreciation, gain_on_property_sales]
   REIT:      [cost_of_revenue, gross_profit, ppe_net, retained_earnings, net_interest_income,
               credit_loss_provision, noninterest_expense]
-optional_facts: [stock_based_compensation, short_term_borrowings]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
+optional_facts: [stock_based_compensation, short_term_borrowings, goodwill, intangibles,
+                 goodwill_impairment]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
 ```
 
 ## Validation rules (pydantic, at start)

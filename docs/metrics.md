@@ -34,6 +34,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `pretax_income` | Pre-tax income | Profit after interest, before tax | Fallback for operating income; with tax, the effective tax rate |
 | `income_tax` | Income tax expense | Tax charged for the year | Effective tax rate, used to turn operating income into after-tax operating profit for ROIC |
 | `net_income` | Net income | Bottom-line profit for shareholders | ROE and ROA; **FCF conversion** (is profit backed by cash?); **accruals** (profit well above cash flow is a red flag); Piotroski positive profit; historical P/E for "cheap vs its own history" |
+| `goodwill_impairment` | Goodwill impairment (optional) | A write-down admitting that an acquisition was worth less than was paid; shown only in years it happens | Quality and governance flag: repeated impairments mean management overpays for acquisitions (004, 008) |
 
 ## 2. Balance sheet — what it owns and owes at year end
 
@@ -45,6 +46,8 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `cash` | Cash and equivalents | Money in the bank and near-cash | Subtracted from total debt for **net debt** and from invested capital in ROIC. A cash cushion lets a company wait out a recession |
 | `receivables` | Accounts receivable | Money customers owe but have not paid yet | Beneish: receivables growing faster than sales suggests sales booked too early; the "customers paying slower" red flag |
 | `ppe_net` | Property, plant and equipment (net) | Factories, equipment, buildings | Beneish asset quality; how capital-heavy the business is |
+| `goodwill` | Goodwill (optional) | The premium paid for acquired companies above the value of their net assets; many companies have none | **Tangible book value** (equity − goodwill − intangibles) for **price-to-tangible-book**, the standard bank valuation; **return on tangible equity**; **ROIC excluding goodwill**, which separates business quality from acquisition prices |
+| `intangibles` | Intangible assets, excluding goodwill (optional) | Acquired brands, customer lists, patents and similar | Same as goodwill: tangible book value, return on tangible equity, ROIC excluding goodwill |
 | `total_liabilities` | Total liabilities | Everything it owes | Altman market value vs liabilities; Beneish leverage index |
 | `long_term_debt` | Long-term debt (non-current) | Borrowings due after one year, excluding the part due this year | Piotroski falling leverage (long-term debt ÷ assets); part of total debt |
 | `current_debt` | Current portion of long-term debt | The slice of long-term borrowings that falls due within a year | Part of total debt; a large amount due during a credit freeze is a real danger |
@@ -91,12 +94,12 @@ Known limits:
 
 | Question the system asks | Built from | Feature |
 |---|---|---|
-| Is it a wonderful business? (moat, profitability) | ROIC and its trend, gross and operating margins and their stability, FCF conversion, gross profit / assets | 004 |
+| Is it a wonderful business? (moat, profitability) | ROIC (also excluding goodwill) and its trend, gross and operating margins and their stability, FCF conversion, gross profit / assets, goodwill impairments | 004 |
 | Will it survive a panic? | Net debt / EBITDA, interest coverage, current ratio, Altman Z | 004 |
 | Is it getting better or worse? | Piotroski F-score (year-over-year changes in nine facts) | 004 |
 | Are the numbers trustworthy? | Beneish M-score, accruals, receivables vs sales | 004 |
 | Is management treating owners well? | Share count trend, buybacks, dividends, stock-based compensation | 004, 008 |
-| Is it cheap vs its own history? | Net income, FCF and book value per share, with prices | 006 |
+| Is it cheap vs its own history? | Net income, FCF and book value per share (tangible book value for banks), with prices | 006 |
 | What is it worth, and is there a margin of safety? | FCF, growth, ROIC × reinvestment, net debt, diluted shares | 007 |
 
 One wrongly mapped fact (for example debt missing because a company uses an unusual tag) changes a

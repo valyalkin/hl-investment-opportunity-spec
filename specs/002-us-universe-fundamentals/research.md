@@ -193,6 +193,12 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     arithmetic the worker does in 002: reconstructing a reported line, not a ratio (FR-016). The
     value records `derived_from` (the input concepts) and the concept `derived:<key>`. No chains:
     inputs of a derivation are never derived themselves.
+  - **Goodwill and intangibles** (finance review 2026-12-11): `goodwill` (`Goodwill`),
+    `intangibles` (`IntangibleAssetsNetExcludingGoodwill`, else derived sum of
+    `FiniteLivedIntangibleAssetsNet` and `IndefiniteLivedIntangibleAssetsExcludingGoodwill`) and
+    `goodwill_impairment` (`GoodwillImpairmentLoss`). All three are optional and apply to every
+    scorecard type; they feed tangible book value (bank price-to-tangible-book, return on tangible
+    equity), ROIC excluding goodwill and an impairment flag in 004.
   - **Debt** (finance review 2026-12-11): `us-gaap:LongTermDebt` *includes* the current portion and
     `LongTermDebtNoncurrent` excludes it, so mixing them per year changed the series' meaning and
     double-counted the current portion in total debt. v1.0.0 defines: `long_term_debt` =
@@ -264,7 +270,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   | `SINGLE_CURRENCY` | money and per-share facts: if the company reports the fact for the same period in two currencies, every value of that period fails (no currency is picked) |
   | `NON_NEGATIVE` | revenue, cost of revenue, total assets, current assets/liabilities, cash, receivables, PP&E, total liabilities, debts, capex, D&A, interest expense, dividends, buybacks, SBC |
   | `POSITIVE` | total assets, diluted shares, shares outstanding, public float |
-  | `NOT_ABOVE_TOTAL_ASSETS` | cash, current assets, receivables, PP&E (same period) |
+  | `NOT_ABOVE_TOTAL_ASSETS` | cash, current assets, receivables, PP&E, goodwill, intangibles (same period) |
   | `MAGNITUDE` | absolute value < 10¹⁴ (money, any currency, unconverted) or < 10¹³ (shares) |
 
   Capex, dividends and buybacks are stored as positive outflows (the us-gaap `Payments…`
