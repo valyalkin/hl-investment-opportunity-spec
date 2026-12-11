@@ -104,16 +104,15 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   series (`-WT`, `-WS`, `-U`, `-UN`, `-R`, `-RT`, `-P*`), configured as patterns.
 - **Rationale**: Mirrors approach Step 1 within EDGAR-only data. REITs (SIC 6798) are kept for
   the REIT scorecard.
-- **Open: business development companies (BDCs).** BDCs are funds in substance and must be
-  excluded, but the live check found Ares Capital (ARCC) with `entityType: "operating"` and an
-  empty `sic`, so neither rule 4 nor rule 5 catches it. Provisional rule: exclude companies with
-  no SIC code (`exclude_missing_sic: true`). It is finalized from evidence during fixture
-  recording (tasks T025/T026): `record_edgar.py --report-exclusions` lists every size candidate
-  with an empty SIC and shows, for ARCC, FSK and OBDC, their entity type, SIC and any
-  investment-company lines in `companyfacts`. If every empty-SIC candidate is a fund, BDC or
-  trust, the provisional rule stays; otherwise the marker becomes an investment-company line in
-  `companyfacts`, fetched only for empty-SIC candidates. The counts and the decision are
-  recorded here when T026 runs.
+- **Business development companies (BDCs): decided 2026-12-11.** BDCs are funds in substance
+  and must be excluded, but they file as `entityType: "operating"`, so neither rule 4 nor rule 5
+  catches them. Rule: exclude companies with no SIC code (`exclude_missing_sic: true`).
+  Evidence (`record_edgar.py --report-exclusions`, 2026-12-11): all 1,371 size candidates have
+  `entityType: "operating"`; **9** have an empty SIC and **all 9 are BDCs** (HCXY, ARCC, MAIN,
+  FSK, GBDC, TSLX, OBDC, BXSL, OTF). ARCC, FSK and OBDC each report
+  `InvestmentOwnedAtFairValue`, `InvestmentOwnedAtCost` and `NetAssetValuePerShare`. No
+  operating company is lost, so the investment-company-line marker is not needed. If a later
+  run shows a non-fund with an empty SIC, that marker is the fallback.
 - **Where it lives**: `rules/universe-rules.yaml` in the worker (R-112).
 
 ## R-106: Companies, listings, tickers and the primary listing (FR-003, FR-004)
