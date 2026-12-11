@@ -32,11 +32,22 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   so `submissions` is fetched only for size candidates instead of the ~6,000 NYSE/Nasdaq CIKs.
   Total first load ≈ 3,500 requests ≈ 8 minutes at the worker's rate (R-104), far inside 1 hour
   (SC-007).
-- **Verification**: The frames endpoint's support for the `dei` taxonomy is documented (taxonomy
-  ∈ `us-gaap`, `ifrs-full`, `dei`, `srt`), but its coverage of `EntityPublicFloat` has not been
-  checked live. Task: record one live frames response while recording fixtures (R-108); if it
-  turns out to be sparse, the fallback is to read `dei:EntityPublicFloat` from `companyfacts`
-  for every NYSE/Nasdaq 10-K filer (≈ 6,000 extra requests, ≈ 13 minutes, still within 1 hour).
+- **Verification (live check 2026-12-11, 18 requests, all `200`)**:
+  - Tickers file: fields `cik, name, ticker, exchange`; exchanges `Nasdaq` (4,336 rows), `NYSE`
+    (3,245), `OTC`, `CBOE`, `TXSE` and null; 6,013 CIKs on NYSE/Nasdaq.
+  - Frames `dei/EntityPublicFloat/USD/CY{yyyy}Q{q}I` work. Each company appears only in the frame
+    of its own fiscal Q2 end (the calendar-Q2 frame holds ≈ 4,300 rows, others 200–500), so the
+    8-quarter union is required. Union over 2024Q4–2026Q3: 4,130 of the 6,013 listed CIKs have a
+    float, **1,371 ≥ US$2B** (inside SC-001's 800–2,000). All Phase 0 US companies are present;
+    TSM (20-F) is absent. Some rows have `val: 0`; they are ignored (treated as no float).
+  - `submissions`: `sic` is a string and may be `""` (stored as null); `entityType`,
+    `sicDescription`, `fiscalYearEnd` (`MMDD`), `tickers`, `exchanges`, `formerNames`,
+    `filings.recent` columns present. `recent` holds ≥ 1 year or ≥ 1,000 filings, so the latest
+    annual report is always in it (JPMorgan: 26,481 filings in one year, latest 10-K included).
+  - `companyfacts`: rows carry `start, end, val, accn, fy, fp, form, filed, frame`; files 3–8 MB
+    (Apple 3.9 MB, JPMorgan 8.2 MB). A 10-K row can be a 3-month period with `fp: FY`, which
+    confirms that annual periods are selected by duration (R-109), not by `fp`.
+  - The fallback (float from `companyfacts` for every listed 10-K filer) is not needed.
 - **Alternatives considered**: Nightly bulk `companyfacts.zip` / `submissions.zip` (≈ 1.5 GB
   compressed): two requests, but needs gigabytes of scratch space in a read-only-root pod and
   downloads ~18,000 filers to use 1,500. Kept as the option for a future full re-load; rejected
@@ -60,9 +71,9 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   a token bucket at **8 requests/second** across all tasks, at most 4 requests in flight;
   `User-Agent` from the secret `SEC_USER_AGENT` (validated non-empty, must contain `@`);
   `Accept-Encoding: gzip`. Retries: up to 4 with exponential backoff and jitter (1 s → 16 s) on
-  connection errors, `429`, `5xx` and `403`. A `403` whose body mentions the request-rate
-  threshold triggers a 10-minute pause once; a second one aborts the run as `FAILED`
-  ("SEC rate limit reached"). `404` on `submissions`/`companyfacts` = "company has no data" (not
+  connection errors, `429` and `5xx`. Any `403` is treated as the SEC rate-limit block (its body
+  was not observed live, so the client does not depend on its text): it triggers a 10-minute
+  pause once; a second one aborts the run as `FAILED` ("SEC rate limit reached"). `404` on `submissions`/`companyfacts` = "company has no data" (not
   retried).
 - **Rationale**: SEC fair-access policy: ≤ 10 requests/second with a declared contact; exceeding
   it blocks the IP for about 10 minutes (spec FR-024, Constitution III). 8/s leaves headroom.
@@ -83,26 +94,39 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 
   Excluded ticker shapes (not common shares): suffixes for warrants, units, rights and preferred
   series (`-WT`, `-WS`, `-U`, `-UN`, `-R`, `-RT`, `-P*`), configured as patterns.
-- **Rationale**: Mirrors approach Step 1 within EDGAR-only data. Business development companies
-  (BDCs, SIC 6726) are funds in substance and are excluded; REITs (SIC 6798) are kept for the
-  REIT scorecard.
+- **Rationale**: Mirrors approach Step 1 within EDGAR-only data. REITs (SIC 6798) are kept for
+  the REIT scorecard.
+- **Open: business development companies (BDCs).** BDCs are funds in substance and must be
+  excluded, but the live check found Ares Capital (ARCC) with `entityType: "operating"` and an
+  empty `sic`, so neither rule 4 nor rule 5 catches it. The marker is settled before the rule
+  file is written (tasks T015/T017): candidates are an empty SIC, a `dei`/`us-gaap` investment-
+  company fact in `companyfacts` (e.g. `InvestmentOwnedAtFairValue`), or a fixed CIK list,
+  checked on ARCC, FSK and OBDC with `probe2.py` (operator-run). Until then rule 4 also excludes
+  companies with no SIC code, as most operating companies have one.
 - **Where it lives**: `rules/universe-rules.yaml` in the worker (R-112).
 
 ## R-106: Companies, listings, tickers and the primary listing (FR-003, FR-004)
 
-- **Decision**:
-  - One `companies` row per CIK (unique). Listings are matched by `(company, ticker)`.
-  - **Ticker change**: when a company's set of tickers loses one ticker and gains one in the same
-    run (same number of listings), the listing keeps its id and its ticker changes; the old ticker
-    goes to `listing_ticker_history` with `valid_to`. Otherwise a vanished ticker's listing gets
-    `delisted_on`, and a new ticker is a new listing.
+- **Decision** (revised 2026-12-11 after the live check):
+  - One `companies` row per CIK (unique).
+  - **One listing per company in 002**: the first row for the CIK in the tickers file whose
+    exchange is `NYSE`/`Nasdaq` and whose ticker matches no excluded pattern. It is the primary
+    listing (rule `SEC_FIRST_LISTED` in `universe-rules.yaml`). The schema still allows several
+    listings per company, so 003 can add share classes (using the price provider's security
+    type) and the rule `HIGHEST_TRADED_VALUE` without a migration.
+  - **Ticker change**: when that first ticker differs from the listing's current ticker, the
+    listing keeps its id and its ticker changes; the old ticker goes to `listing_ticker_history`
+    with `valid_to`. A company that no longer has any NYSE/Nasdaq ticker becomes inactive
+    (`NOT_LISTED`) and its listing gets `delisted_on`.
   - A ticker reused by another CIK is a different listing of a different company; tickers are
     never keys.
-  - **Primary listing** (clarified 2026-12-10): the first ticker the SEC lists for the CIK in the
-    tickers file. Rule name `SEC_FIRST_LISTED` in `universe-rules.yaml`; 003 adds
-    `HIGHEST_TRADED_VALUE`.
-- **Rationale**: The tickers file lists a CIK's classes in SEC order (e.g. GOOGL before GOOG);
-  no extra data needed.
+- **Rationale**: The live check showed that the tickers file lists, under one CIK, share classes
+  together with preferred shares, company-issued notes and funds (JPMorgan: JPM, JPM-PC…PM,
+  AMJB, VYLD; Alphabet: GOOGL, GOOG, GOOGM, GOOGN). EDGAR cannot tell them apart; SEC order puts
+  the main class first (GOOGL, BRK-B, JPM). Clarified 2026-12-11 (spec).
+- **Alternatives considered**: Keep every ticker that passes the suffix patterns (shows notes and
+  funds as share classes); a hand-maintained list of multi-class companies (manual upkeep).
+  Rejected.
 
 ## R-107: Scorecard type and cyclical flag (FR-005)
 
@@ -124,7 +148,8 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 - **Decision**:
   - `tests/fixtures/edgar/` holds recorded responses: the tickers file and frames trimmed to the
     fixture CIKs, and `submissions` + `companyfacts` for a fixture set: AAPL, KO, JNJ, V, JPM
-    (Phase 0), plus a REIT (O), an insurer (BRK), a two-class company (GOOGL/GOOG), a SPAC, a BDC,
+    (Phase 0), plus a REIT (O), an insurer (BRK), a multi-ticker company (GOOGL), a SPAC, a BDC
+    (ARCC),
     a 20-F filer, a below-threshold company, and a company with a known restatement. `companyfacts`
     is trimmed to the concepts in `fact-rules.yaml` to keep the files small.
   - `scripts/record_edgar.py` (operator-run, needs `SEC_USER_AGENT`) fetches and trims these
@@ -195,6 +220,13 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 
   Capex, dividends and buybacks are stored as positive outflows (the us-gaap `Payments…`
   concepts are already positive).
+
+  Live check of the extended facts (2026-12-11, Apple, JPMorgan, Realty Income): most facts have
+  12–20 years; companies move between concepts over time (Apple's D&A spreads across three
+  concepts), which the per-period priority in R-109 handles. Concept order follows coverage
+  (e.g. `PaymentsOfDividends` before `PaymentsOfDividendsCommonStock`: 16 vs 3 years for Apple).
+  REITs report neither `PropertyPlantAndEquipmentNet` nor `RetainedEarningsAccumulatedDeficit`
+  (Realty Income), so `ppe_net` and `retained_earnings` are not applicable to `REIT` (R-114).
 - **Gap reasons**, per company, fiscal year (from its first to latest annual period) and
   **applicable** fact (by scorecard type, R-114):
   - `NOT_REPORTED`: no mapped concept has a value for this fact in **any** year (the line is
@@ -249,8 +281,8 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     net_interest_income, credit_loss_provision.
   - Core `REIT`: the `GENERAL` core minus capex, plus real_estate_depreciation.
   - **Applicable** (for gaps): `GENERAL` all general facts; `FINANCIAL` excludes cost of revenue,
-    gross profit, current assets/liabilities, capex, PP&E; `REIT` excludes cost of revenue and
-    gross profit and adds the REIT extras. The Financials extras apply only to `FINANCIAL`.
+    gross profit, current assets/liabilities, capex, PP&E; `REIT` excludes cost of revenue, gross
+    profit, PP&E and retained earnings (live check, R-111) and adds the REIT extras. The Financials extras apply only to `FINANCIAL`.
 - **Coverage measure**: a company "has 10+ years" when every core fact of its scorecard has ≥ 10
   fiscal years with a value (fallbacks count).
 

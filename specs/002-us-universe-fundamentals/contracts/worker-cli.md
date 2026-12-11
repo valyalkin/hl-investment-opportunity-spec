@@ -43,7 +43,7 @@ validation) → exit `2` before connecting, message naming the variable or rule 
    (so drop-outs are detected and size-unknown is flagged).
 5. For each candidate (rate-limited, concurrent up to the in-flight cap): fetch `submissions`,
    evaluate rules (research R-105), classify (R-107), then in **one transaction per company**:
-   upsert the company, reconcile listings and ticker history (R-106), set primary, set
+   upsert the company, upsert its single primary listing and ticker history (R-106), set
    `latest_annual_accession`.
 6. Finish: counts and the detail log line.
 

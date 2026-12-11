@@ -36,8 +36,9 @@ Expected:
 2. First fundamentals run `SUCCEEDED` with facts inserted; second run: `companiesLoaded = 0`,
    `factsInserted = 0` (nothing new), outcome `SUCCEEDED` (SC-006).
 3. In the app (`http://localhost:3000`), signed in:
-   - **Companies** lists the fixture companies once each; Alphabet shows GOOGL (primary) and
-     GOOG; search "goog" finds it; the notice is visible (US1).
+   - **Companies** lists the fixture companies once each; Alphabet shows only GOOGL and
+     JPMorgan only JPM (no preferred, note or fund tickers); search "goog" finds Alphabet; the
+     notice is visible (US1).
    - **Apple** company page: years newest first, values with provenance; the filing link opens
      the SEC archive folder (US2-AS1/2).
    - **Johnson & Johnson**: operating income cells carry the **F** marker naming pre-tax income
@@ -60,9 +61,9 @@ git diff --stat tests/fixtures/edgar
 ```
 
 Re-run only when adding fixture companies or new concepts; review the diff, then run
-`make check`. The script respects the same 8 requests/second limit and also records one live
-`EntityPublicFloat` frame to confirm research R-102's assumption; if the frame is sparse, switch
-to the documented fallback before deploying.
+`make check`. The script respects the same 8 requests/second limit. The frames assumption
+(research R-102) was confirmed live on 2026-12-11; the script prints the frame counts again so a
+change at the SEC is noticed.
 
 ## 5. After deploy (homelab)
 

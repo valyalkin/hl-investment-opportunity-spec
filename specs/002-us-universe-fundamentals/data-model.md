@@ -86,7 +86,10 @@ other rules on first sight are not stored.
 | `is_primary` | `boolean` | no | Exactly one primary per company among non-delisted listings: partial unique index `(company_id) WHERE is_primary AND delisted_on IS NULL` |
 | `sec_order` | `smallint` | no | Position in the SEC tickers file (primary rule `SEC_FIRST_LISTED`) |
 | `listed_from` | `date` | no | First seen |
-| `delisted_on` | `date` | yes | Ticker vanished without a matching rename |
+| `delisted_on` | `date` | yes | Company no longer has a NYSE/Nasdaq ticker |
+
+In this feature each company has exactly **one** listing, its primary (research R-106, clarified
+2026-12-11); the table keeps room for several so 003 can add share classes without a migration.
 
 Indexes: `UNIQUE (company_id, ticker) WHERE delisted_on IS NULL`; `lower(ticker)`.
 

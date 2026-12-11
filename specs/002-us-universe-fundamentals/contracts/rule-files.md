@@ -17,6 +17,7 @@ exchanges:                       # SEC tickers-file name -> ISO 10383 MIC
   Nasdaq: XNAS
 annual_report_forms: ["10-K", "10-K/A", "10-KT", "10-KT/A"]
 excluded_sic_codes: [6770, 6722, 6726, 6221]
+exclude_missing_sic: true     # BDCs such as ARCC have no SIC (R-105, open item)
 allowed_entity_types: [operating]
 excluded_ticker_patterns: ['-WT$', '-WS$', '-U$', '-UN$', '-R$', '-RT$', '-P[A-Z]*$']
 primary_listing_rule: SEC_FIRST_LISTED
@@ -89,8 +90,8 @@ not_applicable:                   # facts that produce no gaps for this scorecar
               real_estate_depreciation, gain_on_property_sales]
   GENERAL:   [net_interest_income, credit_loss_provision, noninterest_expense,
               real_estate_depreciation, gain_on_property_sales]
-  REIT:      [cost_of_revenue, gross_profit, net_interest_income, credit_loss_provision,
-              noninterest_expense]
+  REIT:      [cost_of_revenue, gross_profit, ppe_net, retained_earnings, net_interest_income,
+              credit_loss_provision, noninterest_expense]
 optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
 ```
 

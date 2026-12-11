@@ -64,9 +64,11 @@ files.
 (plus 1 additive field); 3 new pages + 1 extended; 2 new jobs; 5 new migrations (4 versioned, 1
 repeatable).
 
-All unknowns are resolved in [research.md](./research.md) (R-101 … R-122). One assumption needs
-a live check: that the frames API covers `EntityPublicFloat` (R-102). It is verified while
-recording fixtures and has a documented fallback. No `NEEDS CLARIFICATION` remains.
+All unknowns are resolved in [research.md](./research.md) (R-101 … R-122). The EDGAR endpoints
+were checked live on 2026-12-11 (R-102): frames cover `EntityPublicFloat` (1,371 listed
+companies ≥ US$2B). The check changed two decisions: one listing per company in 002 (R-106) and
+a BDC exclusion marker still to be chosen before the rule file is written (R-105). No
+`NEEDS CLARIFICATION` remains.
 
 ## Skills that drive the implementation
 
@@ -106,9 +108,8 @@ Each task in `tasks.md` names its skill; that skill's definition of done is part
   append-only facts plus a recorded rule version, so the point-in-time guarantee rests on
   `financial_facts` (R-111).
 - **Public float stands in for market cap and liquidity** until 003 (spec departures).
-- **Public float source**: the frames API's coverage of `dei:EntityPublicFloat` is the one
-  unverified provider assumption; it is checked during fixture recording with a fallback that
-  still meets SC-007 (R-102).
+- **Public float source**: frames coverage of `dei:EntityPublicFloat` was confirmed live on
+  2026-12-11 (R-102); the recording script re-prints the counts so a change is noticed.
 
 ## Project Structure
 
@@ -204,8 +205,8 @@ and classification logic in `service/` can be golden-tested without I/O.
    keys from docs/metrics.md), endpoints, ITs on a seeded dataset, `contracts/api.yaml` export.
    Schema and contract land first.
 2. **Worker** (`python-backend-developer`): `sync-schema`; rule models and files; EDGAR client
-   (limiter, retry, replay); fixtures (record with `scripts/record_edgar.py`, which also verifies
-   the frames assumption, R-102); universe job (US1); fundamentals job (US2), then coverage (US3);
+   (limiter, retry, replay); fixtures (record with `scripts/record_edgar.py`, which re-prints
+   the frame counts, R-102); universe job (US1); fundamentals job (US2), then coverage (US3);
    golden and integration tests; `make check`.
 3. **Frontend** (`frontend-developer`): `generate:api`; Companies (US1), company page and facts
    table (US2), Data status coverage (US3), Metrics guide and tooltips (US4); unit + Playwright.

@@ -46,6 +46,15 @@ status page shows coverage, gaps and stale data."
   first for now; 003 replaces the rule with the class with the highest average daily trading
   value.
 
+### Session 2026-12-11 (live EDGAR check)
+
+- Q: The SEC tickers file also lists a company's preferred shares, notes and company-issued
+  funds (e.g. JPMorgan's AMJB and VYLD, Alphabet's GOOGM/GOOGN), and EDGAR cannot tell them
+  from share classes. Which tickers become listings in this feature? → A: Only one: the first
+  NYSE/Nasdaq ticker the SEC lists for the company (after dropping preferred, warrant, unit and
+  right suffixes). Further share classes (e.g. GOOG, BRK-A) are added in 003, where the price
+  provider identifies each security's type.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Browse the US company universe (Priority: P1)
@@ -57,7 +66,8 @@ company name, its ticker(s) and exchange, its sector, its scorecard type (Genera
 REIT), a cyclical badge where it applies, its public float with the date it was measured, and how
 many years of financial history are available. The user can search by name or ticker, filter by
 exchange, scorecard type, cyclical flag and status, and sort. A company listed with several
-share classes (for example two Alphabet tickers) appears once, with all its tickers.
+share classes (for example Alphabet's GOOGL and GOOG) appears once, under its primary ticker;
+further share classes are added in 003.
 
 **Why this priority**: The universe is the list every later step works on (quality scoring,
 opportunity scan, valuation). Without it nothing else in the pipeline has an input, and checking
@@ -80,7 +90,8 @@ that a company below the size threshold is absent.
    status, or sorts by name or public float, **Then** the list updates accordingly and the
    choice is kept in the page address so it can be bookmarked.
 4. **Given** a company with more than one listed share class, **When** it appears in the list,
-   **Then** it appears once, showing all its tickers, with its primary listing first.
+   **Then** it appears once, under its primary ticker (the first the SEC lists for it), and its
+   other tickers, preferred shares and company-issued notes or funds are not shown as listings.
 5. **Given** a company that has dropped out of the universe, **When** the user views the default
    list, **Then** it is not shown; **When** the user filters for inactive companies, **Then** it
    is shown with the date and reason it became inactive.
@@ -258,11 +269,12 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **FR-002**: The universe MUST exclude blank-check companies (SPACs), investment funds, ETFs and
   trusts that are not operating companies, and foreign private issuers filing annual reports on
   20-F or 40-F. The exclusion rules MUST be named, versioned configuration.
-- **FR-003**: Each company MUST be held once, identified by its SEC CIK; each listed share class
-  MUST be a separate listing of that company (exchange as ISO 10383 MIC, ticker, currency), with
-  exactly one listing marked primary. In this feature the primary listing is the class the SEC
-  lists first for the company; the rule MUST be named, versioned configuration so that 003 can
-  replace it with "highest average daily trading value".
+- **FR-003**: Each company MUST be held once, identified by its SEC CIK; its listings (exchange as
+  ISO 10383 MIC, ticker, currency) are held separately, with exactly one listing marked primary.
+  In this feature each company has exactly one listing, its primary: the first NYSE/Nasdaq ticker
+  the SEC lists for the company after excluding preferred, warrant, unit and right tickers. The
+  rule MUST be named, versioned configuration so that 003 can add further share classes and
+  replace the primary rule with "highest average daily trading value".
 - **FR-004**: Tickers MUST be treated as attributes of a listing, not identifiers: a ticker change
   updates the listing and keeps the former ticker with the dates it was used.
 - **FR-005**: Each company MUST be classified from its SEC industry code into a scorecard type
@@ -363,8 +375,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   (US), reporting standard (US GAAP), SEC industry code and description, scorecard type, cyclical
   flag, fiscal year end, latest public float with its as-of date, status (active / inactive) with
   date and reason, first and last seen in the universe.
-- **Listing**: one listed share class of a Company. Internal identifier, exchange (ISO 10383
-  MIC), ticker, currency, primary flag, ticker history with dates.
+- **Listing**: one listed share class of a Company (one per company in this feature). Internal
+  identifier, exchange (ISO 10383 MIC), ticker, currency, primary flag, ticker history with dates.
 - **Filing**: an annual report or amendment. Accession number, company, form, period end, filing
   date.
 - **Financial fact**: one value of one fact for one company and fiscal period, from one filing.
@@ -423,9 +435,9 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   8-K events are out of scope.
 - **History depth**: all annual history available in EDGAR's structured data (typically from
   about 2009); the 10-year expectation is a coverage measure, not a cutoff.
-- **Primary listing rule**: for a company with several share classes, the primary listing is the
-  class the SEC lists first for that company, until 003 switches the rule to the most-traded
-  class. Users cannot change it.
+- **Primary listing rule**: the primary (and in this feature only) listing is the first
+  NYSE/Nasdaq ticker the SEC lists for the company, until 003 adds further share classes and
+  switches the rule to the most-traded class. Users cannot change it.
 - **Overrides**: there is no way in this feature to override a company's classification, exclusion
   or a mapped value by hand; wrong results are fixed by changing the versioned configuration.
 - **Schedule**: both jobs weekly (time set in deployment configuration), staleness 2 × schedule
