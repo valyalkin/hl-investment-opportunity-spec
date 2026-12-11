@@ -280,7 +280,7 @@ components:
         publicFloatAsOf: { type: [string, "null"], format: date }
         publicFloatSource: { type: [string, "null"], enum: [EDGAR, null], description: "Provider of the float; null when publicFloat is null" }
         sizeUnknown: { type: boolean }
-        yearsAvailable: { type: [integer, "null"], description: "Fiscal years with any fact; null before the first fundamentals load" }
+        yearsAvailable: { type: [integer, "null"], description: "Number of distinct fiscal years with at least one annual fact; null before the first fundamentals load" }
         status: { $ref: "#/components/schemas/CompanyStatus" }
         inactiveReason: { oneOf: [ { $ref: "#/components/schemas/InactiveReason" }, { type: "null" } ] }
         inactiveSince: { type: [string, "null"], format: date }

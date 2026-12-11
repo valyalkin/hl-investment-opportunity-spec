@@ -221,7 +221,7 @@ Indexes: `(min_core_years)`, `(fundamentals_stale_after)`.
 | `GAPS` | active, any gap count > 0 |
 | `STALE` | active, `stale` |
 | `SIZE_UNKNOWN` | active, `companies.size_unknown` |
-| `yearsAvailable` (list) | `last_fiscal_year - first_fiscal_year + 1`, or null with no facts |
+| `yearsAvailable` (list) | `count(DISTINCT fiscal_year)` over the company's `ANNUAL` rows in `financial_facts`, computed per list page; null with no facts (available from the first fundamentals load, independent of coverage) |
 
 ## `jobs` and `job_runs` (from 001)
 
