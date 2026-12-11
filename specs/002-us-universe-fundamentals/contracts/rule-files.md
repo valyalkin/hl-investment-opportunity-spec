@@ -97,6 +97,14 @@ facts:
     unit: MONEY
     concepts: [us-gaap:GoodwillImpairmentLoss]
     checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
+  operating_lease_liabilities:          # kept separate from total_debt (R-109)
+    period: instant
+    unit: MONEY
+    concepts: [us-gaap:OperatingLeaseLiability]
+    derive:
+      sum: {required: [us-gaap:OperatingLeaseLiabilityNoncurrent],
+            optional: [us-gaap:OperatingLeaseLiabilityCurrent]}
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, NOT_ABOVE_TOTAL_ASSETS, MAGNITUDE]
   total_debt:
     period: instant
     unit: MONEY
@@ -129,7 +137,8 @@ core_facts:
 
 not_applicable:                   # facts that produce no gaps for this scorecard
   BANK:      [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
-              total_debt, real_estate_depreciation, gain_on_property_sales]
+              total_debt, operating_lease_liabilities, real_estate_depreciation,
+              gain_on_property_sales]
   INSURANCE: [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
               net_interest_income, credit_loss_provision, noninterest_expense,
               real_estate_depreciation, gain_on_property_sales]
@@ -138,7 +147,7 @@ not_applicable:                   # facts that produce no gaps for this scorecar
   REIT:      [cost_of_revenue, gross_profit, ppe_net, retained_earnings, net_interest_income,
               credit_loss_provision, noninterest_expense]
 optional_facts: [stock_based_compensation, short_term_borrowings, goodwill, intangibles,
-                 goodwill_impairment]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
+                 goodwill_impairment, operating_lease_liabilities]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
 ```
 
 ## Validation rules (pydantic, at start)
