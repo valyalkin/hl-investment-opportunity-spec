@@ -278,6 +278,7 @@ components:
         cyclical: { type: boolean }
         publicFloat: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
         publicFloatAsOf: { type: [string, "null"], format: date }
+        publicFloatSource: { type: [string, "null"], enum: [EDGAR, null], description: "Provider of the float; null when publicFloat is null" }
         sizeUnknown: { type: boolean }
         yearsAvailable: { type: [integer, "null"], description: "Fiscal years with any fact; null before the first fundamentals load" }
         status: { $ref: "#/components/schemas/CompanyStatus" }
@@ -309,13 +310,14 @@ components:
 
     FactValue:
       type: object
-      required: [value, unit, concept, fallback, filing]
+      required: [value, unit, concept, fallback, filing, source]
       properties:
         value: { type: string, pattern: "^-?\\d+(\\.\\d+)?$", description: Exact decimal }
         unit: { type: string, enum: [USD, shares, USD/shares] }
         currency: { type: [string, "null"] }
         concept: { type: string, example: "us-gaap:OperatingIncomeLoss" }
         fallback: { type: boolean, description: "True when taken from the fact's documented fallback (e.g. pre-tax income for operating income)" }
+        source: { type: string, enum: [EDGAR], example: EDGAR, description: "Provider the value was retrieved from (Constitution III)" }
         filing: { $ref: "#/components/schemas/FilingRef" }
     FilingRef:
       type: object
@@ -452,6 +454,7 @@ components:
             cyclical: false
             publicFloat: { amount: "2628553000000.00", currency: USD }
             publicFloatAsOf: "2025-03-31"
+            publicFloatSource: EDGAR
             sizeUnknown: false
             yearsAvailable: 17
             status: ACTIVE
@@ -469,6 +472,7 @@ components:
         cyclical: false
         publicFloat: { amount: "1850000000000.00", currency: USD }
         publicFloatAsOf: "2025-06-30"
+        publicFloatSource: EDGAR
         sizeUnknown: false
         yearsAvailable: 11
         status: ACTIVE
@@ -508,6 +512,7 @@ components:
                   currency: USD
                   concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
                   fallback: true
+                  source: EDGAR
                   filing: { accessionNumber: "0000200406-26-000011", form: "10-K", filedOn: "2026-02-12", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040626000011/" }
                 restated: false
                 history: []
@@ -520,6 +525,7 @@ components:
                   currency: USD
                   concept: "us-gaap:IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
                   fallback: true
+                  source: EDGAR
                   filing: { accessionNumber: "0000200406-25-000038", form: "10-K", filedOn: "2025-02-13", url: "https://www.sec.gov/Archives/edgar/data/200406/000020040625000038/" }
                 restated: false
                 history: []

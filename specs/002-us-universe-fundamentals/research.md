@@ -198,6 +198,8 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
     (company, fact, period start, period end) is new, or its value differs from the latest stored
     row for that period. Comparatives repeated unchanged in later 10-Ks are not stored again; the
     first filing date of a value is what point-in-time needs.
+  - Each filing, fact and public float records `source = 'EDGAR'` (Constitution III); later
+    providers add their own codes.
   - Uniqueness: `(company_id, fact_key, period_end, period_start, accession_number)`; inserts use
     `ON CONFLICT DO NOTHING`, so re-runs are no-ops (FR-018).
 - **Incremental loading**: the universe job stores each company's latest annual accession number
