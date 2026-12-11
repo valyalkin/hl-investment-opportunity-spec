@@ -120,7 +120,7 @@ PK `(listing_id, valid_to)`. Index `lower(ticker)` for "search a former ticker" 
 | `short_meaning` | `varchar(200)` | no | One line, used as hover text |
 | `explanation` | `text` | no | "In plain words" |
 | `feeds` | `text` | no | "What it feeds" |
-| `scorecards` | `varchar(16)[]` | no | Applicable scorecard types (research R-114) |
+| `scorecards` | `varchar(16)[]` | no | Applicable scorecard types; mirrors `not_applicable` in `fact-rules.yaml`, which is the source, checked by a worker integration test (research R-114) |
 | `unit_kind` | `varchar(16)` | no | `CHECK IN ('MONEY','SHARES','PER_SHARE')` |
 | `is_optional` | `boolean` | no | e.g. stock-based compensation |
 

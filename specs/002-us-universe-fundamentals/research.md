@@ -286,6 +286,9 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   - **Applicable** (for gaps): `GENERAL` all general facts; `FINANCIAL` excludes cost of revenue,
     gross profit, current assets/liabilities, capex, PP&E; `REIT` excludes cost of revenue, gross
     profit, PP&E and retained earnings (live check, R-111) and adds the REIT extras. The Financials extras apply only to `FINANCIAL`.
+- **One source of applicability**: the rule file's `not_applicable` lists are the source;
+  `fact_definitions.scorecards` mirrors them for display (the frontend hides rows that do not
+  apply), and an integration test (tasks T019) fails if the two differ.
 - **Coverage measure**: a company "has 10+ years" when every core fact of its scorecard has ≥ 10
   fiscal years with a value (fallbacks count).
 
