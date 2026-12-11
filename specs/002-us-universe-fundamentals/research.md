@@ -98,11 +98,14 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   the REIT scorecard.
 - **Open: business development companies (BDCs).** BDCs are funds in substance and must be
   excluded, but the live check found Ares Capital (ARCC) with `entityType: "operating"` and an
-  empty `sic`, so neither rule 4 nor rule 5 catches it. The marker is settled before the rule
-  file is written (tasks T015/T017): candidates are an empty SIC, a `dei`/`us-gaap` investment-
-  company fact in `companyfacts` (e.g. `InvestmentOwnedAtFairValue`), or a fixed CIK list,
-  checked on ARCC, FSK and OBDC with `probe2.py` (operator-run). Until then rule 4 also excludes
-  companies with no SIC code, as most operating companies have one.
+  empty `sic`, so neither rule 4 nor rule 5 catches it. Provisional rule: exclude companies with
+  no SIC code (`exclude_missing_sic: true`). It is finalized from evidence during fixture
+  recording (tasks T025/T026): `record_edgar.py --report-exclusions` lists every size candidate
+  with an empty SIC and shows, for ARCC, FSK and OBDC, their entity type, SIC and any
+  investment-company lines in `companyfacts`. If every empty-SIC candidate is a fund, BDC or
+  trust, the provisional rule stays; otherwise the marker becomes an investment-company line in
+  `companyfacts`, fetched only for empty-SIC candidates. The counts and the decision are
+  recorded here when T026 runs.
 - **Where it lives**: `rules/universe-rules.yaml` in the worker (R-112).
 
 ## R-106: Companies, listings, tickers and the primary listing (FR-003, FR-004)
@@ -148,8 +151,8 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 - **Decision**:
   - `tests/fixtures/edgar/` holds recorded responses: the tickers file and frames trimmed to the
     fixture CIKs, and `submissions` + `companyfacts` for a fixture set: AAPL, KO, JNJ, V, JPM
-    (Phase 0), plus a REIT (O), an insurer (BRK), a multi-ticker company (GOOGL), a SPAC, a BDC
-    (ARCC),
+    (Phase 0), plus a REIT (O), an insurer (BRK), a multi-ticker company (GOOGL), a SPAC, three BDCs
+    (ARCC, FSK, OBDC),
     a 20-F filer, a below-threshold company, and a company with a known restatement. `companyfacts`
     is trimmed to the concepts in `fact-rules.yaml` to keep the files small.
   - `scripts/record_edgar.py` (operator-run, needs `SEC_USER_AGENT`) fetches and trims these
