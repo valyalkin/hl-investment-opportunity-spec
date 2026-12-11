@@ -66,6 +66,19 @@ facts:
     concepts: [us-gaap:OperatingIncomeLoss]
     fallback_fact: pretax_income          # value marked is_fallback = true
     checks: [UNIT_MATCHES, SINGLE_CURRENCY, MAGNITUDE]
+  long_term_debt:                         # non-current only
+    period: instant
+    unit: MONEY
+    concepts: [us-gaap:LongTermDebtNoncurrent, us-gaap:LongTermDebtAndCapitalLeaseObligations]
+    derive: {minus: [us-gaap:LongTermDebt, us-gaap:LongTermDebtCurrent]}   # only when no concept above
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
+  total_debt:
+    period: instant
+    unit: MONEY
+    derive:
+      sum: {required: [long_term_debt], optional: [current_debt, short_term_borrowings]}
+      prefer: {sum: [us-gaap:DebtCurrent, long_term_debt]}   # when DebtCurrent is reported
+    checks: [UNIT_MATCHES, SINGLE_CURRENCY, NON_NEGATIVE, MAGNITUDE]
   diluted_shares:
     period: duration
     unit: SHARES
@@ -90,12 +103,13 @@ core_facts:
 
 not_applicable:                   # facts that produce no gaps for this scorecard
   FINANCIAL: [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
+              total_debt,
               real_estate_depreciation, gain_on_property_sales]
   GENERAL:   [net_interest_income, credit_loss_provision, noninterest_expense,
               real_estate_depreciation, gain_on_property_sales]
   REIT:      [cost_of_revenue, gross_profit, ppe_net, retained_earnings, net_interest_income,
               credit_loss_provision, noninterest_expense]
-optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
+optional_facts: [stock_based_compensation, short_term_borrowings]   # never produce NO_MAPPED_LINE / NOT_REPORTED gaps
 ```
 
 ## Validation rules (pydantic, at start)
@@ -105,6 +119,9 @@ optional_facts: [stock_based_compensation]   # never produce NO_MAPPED_LINE / NO
   a defined fact.
 - Concepts are `us-gaap:` or `dei:` names; no duplicates within a fact.
 - A `fallback_fact` exists and has no fallback of its own (no chains).
+- `derive` is `minus: [a, b]` or `sum: {required, optional}` (with optional `prefer`); inputs are
+  concepts or fact keys that are not derived themselves (no chains); a fact with `derive` and no
+  `concepts` is derive-only.
 - `unit` is a unit kind matching `fact_definitions.unit_kind`: `MONEY` (any ISO 4217 code, e.g.
   `USD`, `EUR`), `SHARES` (`shares`) or `PER_SHARE` (`<code>/shares`). Amounts are never
   converted in this feature.

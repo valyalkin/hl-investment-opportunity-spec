@@ -156,6 +156,7 @@ Index `(company_id, filed_on DESC)`. Insert-only (`ON CONFLICT DO NOTHING`).
 | `currency` | `char(3)` | yes | ISO 4217 for money and per-share; null for shares |
 | `concept` | `varchar(160)` | no | e.g. `us-gaap:OperatingIncomeLoss` |
 | `is_fallback` | `boolean` | no | True when taken through `fallback_fact` |
+| `derived_from` | `text[]` | yes | Input concepts when the value is derived (rule `derive`, concept `derived:<key>`); null otherwise |
 | `accession_number` | `varchar(20)` | no | FK → `filings` |
 | `filed_on` | `date` | no | Copy of the filing date (point-in-time index) |
 | `source` | `varchar(16)` | no | `CHECK IN ('EDGAR')`; copied from the filing so point-in-time reads need no join |

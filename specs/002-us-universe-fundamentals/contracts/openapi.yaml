@@ -318,6 +318,7 @@ components:
         concept: { type: string, example: "us-gaap:OperatingIncomeLoss" }
         fallback: { type: boolean, description: "True when taken from the fact's documented fallback (e.g. pre-tax income for operating income)" }
         source: { type: string, enum: [EDGAR], example: EDGAR, description: "Provider the value was retrieved from (Constitution III)" }
+        derivedFrom: { type: [array, "null"], items: { type: string }, description: "Input concepts when the value is derived from other reported lines of the same filing (concept derived:<key>)", example: ["us-gaap:LongTermDebt", "us-gaap:LongTermDebtCurrent"] }
         changeKind: { type: string, enum: [ORIGINAL, RESTATEMENT, SPLIT], description: "ORIGINAL for the first value of a period; RESTATEMENT or SPLIT for a later value that replaced an earlier one" }
         filing: { $ref: "#/components/schemas/FilingRef" }
     FilingRef:

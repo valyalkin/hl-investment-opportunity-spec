@@ -174,6 +174,23 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   - **Fallback between facts**: a fact may declare `fallback_fact` (only
     `operating_income → pretax_income` in v1.0.0). A value taken this way is marked
     `is_fallback = true` and keeps its real concept.
+  - **Derived facts** (rule `derive`): a fact may be computed from other facts of the **same
+    filing and period**, as `minus` (a − b) or `sum` (required and optional parts). It is the only
+    arithmetic the worker does in 002: reconstructing a reported line, not a ratio (FR-016). The
+    value records `derived_from` (the input concepts) and the concept `derived:<key>`. No chains:
+    inputs of a derivation are never derived themselves.
+  - **Debt** (finance review 2026-12-11): `us-gaap:LongTermDebt` *includes* the current portion and
+    `LongTermDebtNoncurrent` excludes it, so mixing them per year changed the series' meaning and
+    double-counted the current portion in total debt. v1.0.0 defines: `long_term_debt` =
+    non-current only (`LongTermDebtNoncurrent`, `LongTermDebtAndCapitalLeaseObligations`, else
+    derived `LongTermDebt − LongTermDebtCurrent`); `current_debt` = current portion
+    (`LongTermDebtCurrent`, `LongTermDebtAndCapitalLeaseObligationsCurrent`);
+    `short_term_borrowings` (optional) = `ShortTermBorrowings`, `CommercialPaper`,
+    `OtherShortTermBorrowings`; `total_debt` = `DebtCurrent + long_term_debt` when `DebtCurrent`
+    is reported, else the sum of the three (missing `long_term_debt` → gap; missing optional parts
+    are skipped). `total_debt` is not applicable to `FINANCIAL` (deposits and borrowings are the
+    bank's raw material; the bank scorecard does not use net debt). Concept availability is
+    re-checked on AAPL, KO and JPM when fixtures are recorded (tasks T026).
   - **Choosing among concepts**: for each (fact, period), the highest-priority concept that has a
     value for that period in any annual filing wins; all filings of that concept for that period
     form its history. Consistent per period, and it handles relabelling (e.g. ASC 606 in 2018).

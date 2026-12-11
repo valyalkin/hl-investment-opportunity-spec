@@ -42,12 +42,14 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `total_assets` | Total assets | Everything the company owns | Return on assets; asset turnover; gross profit / assets; Altman Z denominators; REIT gearing (debt ÷ assets) |
 | `current_assets` | Current assets | What turns into cash within a year | Working capital (Altman); current ratio (Piotroski rising liquidity) |
 | `current_liabilities` | Current liabilities | What must be paid within a year | Same as above: short-term solvency in a crisis |
-| `cash` | Cash and equivalents | Money in the bank and near-cash | Subtracted from debt for **net debt** and from invested capital in ROIC. A cash cushion lets a company wait out a recession |
+| `cash` | Cash and equivalents | Money in the bank and near-cash | Subtracted from total debt for **net debt** and from invested capital in ROIC. A cash cushion lets a company wait out a recession |
 | `receivables` | Accounts receivable | Money customers owe but have not paid yet | Beneish: receivables growing faster than sales suggests sales booked too early; the "customers paying slower" red flag |
 | `ppe_net` | Property, plant and equipment (net) | Factories, equipment, buildings | Beneish asset quality; how capital-heavy the business is |
 | `total_liabilities` | Total liabilities | Everything it owes | Altman market value vs liabilities; Beneish leverage index |
-| `long_term_debt` | Long-term debt | Borrowings due after one year | **Net debt / EBITDA** (want below ~2.5×); Piotroski falling leverage; invested capital in ROIC; subtracted from company value to get value per share |
-| `current_debt` | Current portion of debt / short-term borrowings | Borrowings due within one year | Part of total debt; a large amount due during a credit freeze is a real danger |
+| `long_term_debt` | Long-term debt (non-current) | Borrowings due after one year, excluding the part due this year | Piotroski falling leverage (long-term debt ÷ assets); part of total debt |
+| `current_debt` | Current portion of long-term debt | The slice of long-term borrowings that falls due within a year | Part of total debt; a large amount due during a credit freeze is a real danger |
+| `short_term_borrowings` | Short-term borrowings | Commercial paper and other loans taken for less than a year (optional: many companies have none) | Part of total debt; short-term funding can vanish in a panic |
+| `total_debt` | Total debt | All interest-bearing borrowings: long-term, its current portion and short-term loans (derived when not reported as one line) | **Net debt = total debt − cash**; **net debt / EBITDA** (want below ~2.5×); invested capital in ROIC; subtracted from company value to get value per share |
 | `equity` | Shareholders' equity | Book value: assets minus liabilities, owned by shareholders | Invested capital (equity + debt − cash) in ROIC; **ROE**; price-to-book (key for banks) |
 | `retained_earnings` | Retained earnings | All profits ever kept rather than paid out | Altman Z: a long record of kept profits means a mature, resilient business |
 
