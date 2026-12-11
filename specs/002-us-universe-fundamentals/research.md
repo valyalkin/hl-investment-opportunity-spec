@@ -217,8 +217,14 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 - **Decision**:
   - **Fiscal year is derived from the period end, not EDGAR's `fy` field.** `fy` is the fiscal
     year of the *filing*, so a FY2024 10-K labels its FY2022 comparatives `fy=2024`. Rule:
-    `fiscal_year = year(period_end − 7 days)`: Apple's late-September year end gives the calendar
-    year; a 52/53-week year ending 1–7 January belongs to the previous year.
+    `fiscal_year = year(period_end)` when the period ends in June–December, otherwise
+    `year(period_end) − 1` (the Compustat convention; revised in the finance review 2026-12-11).
+    A fiscal year is labelled by the calendar year holding most of its months, so companies line
+    up across crisis years and with macro data: Apple (September) and Coca-Cola (December) keep
+    their calendar year; a 52/53-week year ending 1–7 January and Walmart's year ending 31 January
+    2025 are 2024. The company's own label (Walmart calls that year "fiscal 2025") is not stored;
+    the real period dates are always shown. The earlier `year(period_end − 7 days)` rule put
+    January–May year-ends almost a year later than their peers.
   - **Fiscal-year-end dates** for a company = the end dates of its annual duration facts. Instant
     facts are kept only when dated on one of them (± 3 days).
   - **Cover-page facts** (`dei:EntityPublicFloat`, `dei:EntityCommonStockSharesOutstanding`) are

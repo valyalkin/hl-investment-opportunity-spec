@@ -23,7 +23,9 @@ Navigation (protected layout): **Home**, **Companies**, **Data status**, **Metri
 
 - Rows = facts, grouped by statement group in guide order; facts that are not applicable to the
   company's scorecard and have no values are hidden behind a "Show all facts" toggle.
-- Columns = `periods` newest first; transition periods are labelled "Transition (<start> – <end>)".
+- Columns = `periods` newest first, headed `FY<year>`; when the company's year does not end in
+  December the header adds the period ("FY2024 (Feb 2024 – Jan 2025)"); transition periods are
+  labelled "Transition (<start> – <end>)".
 - First column sticky; table scrolls horizontally; the header row is sticky.
 - Fact name: a link to `/metrics#<key>`, with a tooltip showing `shortMeaning` on hover **and**
   keyboard focus (`aria-describedby`).

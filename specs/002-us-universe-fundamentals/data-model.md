@@ -149,7 +149,7 @@ Index `(company_id, filed_on DESC)`. Insert-only (`ON CONFLICT DO NOTHING`).
 | `company_id` | `uuid` | no | FK → `companies` |
 | `fact_key` | `varchar(48)` | no | FK → `fact_definitions.key` |
 | `period_kind` | `varchar(12)` | no | `CHECK IN ('ANNUAL','TRANSITION')` |
-| `fiscal_year` | `smallint` | no | `year(period_end − 7 days)` (research R-110) |
+| `fiscal_year` | `smallint` | no | `year(period_end)` if it ends June–December, else `year(period_end) − 1` (research R-110) |
 | `period_start` | `date` | yes | Null for instant facts |
 | `period_end` | `date` | no | `>= period_start` |
 | `value` | `numeric(28,6)` | no | Exact; never a gap placeholder |
