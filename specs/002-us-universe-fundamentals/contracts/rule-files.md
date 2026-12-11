@@ -9,7 +9,9 @@ with a committed `rules/VERSIONS.lock` entry). Research: R-105, R-107, R-109, R-
 
 ```yaml
 version: 1.0.0
-size_threshold_usd: "2000000000"
+size_threshold_usd: "2000000000"     # admission
+retain_threshold_usd: "1000000000"   # an admitted company stays while at or above this
+retain_consecutive_reports: 2        # ...or until this many consecutive annual floats below it
 public_float_lookback_quarters: 8
 max_annual_report_age_months: 18
 exchanges:                       # SEC tickers-file name -> ISO 10383 MIC

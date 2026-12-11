@@ -254,8 +254,11 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   the two.
 - **Company acquired, delisted or stops filing**: marked inactive with the date and reason; its
   history is kept.
-- **Company falls below then back above the size threshold**: becomes inactive, then active
-  again; its history and identity are unchanged.
+- **Company's float falls after a crash**: it stays active while its float is at or above the
+  retain threshold, and for one annual report below it, shown with a "below size threshold
+  (kept)" note; only a second consecutive report below the retain threshold makes it inactive.
+  If it later meets the admission threshold again it becomes active again with its history and
+  identity unchanged.
 - **Public float missing from the latest annual report**: the company is not admitted; an
   already-active company keeps its status and is listed in coverage as "size unknown".
 - **Facts reported in a currency other than USD**: stored and shown in the reported currency
@@ -279,7 +282,10 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
 - **FR-001**: The system MUST maintain a universe of companies built from SEC EDGAR, refreshed by
   a scheduled job, containing companies that meet all of: at least one listing on NYSE or Nasdaq;
   files annual reports on the US domestic form (10-K); public float on its latest annual report's
-  cover page at or above the size threshold (default US$2 billion, configurable).
+  cover page at or above the size threshold (default US$2 billion, configurable) to be admitted.
+  An admitted company stays in the universe while its float is at or above a lower retain
+  threshold (default US$1 billion), or has been below it in fewer than a set number of
+  consecutive annual reports (default 2), so a company is not dropped by one crash-depressed float.
 - **FR-002**: The universe MUST exclude blank-check companies (SPACs), investment funds, ETFs and
   trusts that are not operating companies, and foreign private issuers filing annual reports on
   20-F or 40-F. The exclusion rules MUST be named, versioned configuration.
@@ -295,7 +301,8 @@ guide opens at that entry; hover over a fact name and confirm the one-line meani
   (`GENERAL`, `BANK`, `INSURANCE`, `REIT`) and a cyclical flag, using a named, versioned
   classification table (SIC ranges plus a named list of CIK exceptions); the company page MUST show the industry code and description the classification used.
 - **FR-006**: A company that no longer meets the universe rules MUST be marked inactive with the
-  date and reason (below size threshold, no longer listed, no longer files, excluded type), and
+  date and reason (below size threshold under the retain rule of FR-001, no longer listed, no
+  longer files, excluded type), and
   MUST never be deleted. A company that meets the rules again MUST become active again with the
   same identity.
 - **FR-007**: Users MUST be able to list companies with pagination, search by name, current or

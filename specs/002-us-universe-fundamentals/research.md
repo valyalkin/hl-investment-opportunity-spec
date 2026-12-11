@@ -60,6 +60,14 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   size candidate when that value ≥ `size_threshold_usd` (default `2_000_000_000`). A company with
   no float in that window is not admitted; an active company with no float keeps its status and
   is flagged "size unknown" (spec edge case). Floats in other currencies are ignored (US scope).
+- **Retain buffer** (finance review 2026-12-11): an admitted company stays active while its float
+  is ≥ `retain_threshold_usd` (US$1B), and also while it has been below that level in fewer than
+  `retain_consecutive_reports` (2) consecutive annual floats. `companies.below_retain_count`
+  counts consecutive floats below the retain level; it changes only when a new float (new
+  `public_float_as_of`) arrives, and resets to 0 at or above the level. A kept company below the
+  admission threshold is shown with `sizeBuffer = true`. Rationale: the approach buys quality
+  companies in panics, exactly when their float collapses; dropping them at the next 10-K would
+  remove the candidates, and a single threshold would flip companies near US$2B each year.
 - **Rationale**: Public float is reported once a year on the 10-K cover, as of the last business
   day of the second fiscal quarter, so it is up to ~18 months old; 8 quarters covers every
   fiscal-year end. It excludes insider holdings, so it under-states market cap for
@@ -87,7 +95,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   | # | Rule | Source | Reason code if failed |
   |---|---|---|---|
   | 1 | Has a listing with exchange `NYSE` or `Nasdaq` | tickers file | `NOT_LISTED` |
-  | 2 | Public float ≥ threshold | frames | `BELOW_SIZE_THRESHOLD` |
+  | 2 | New company: public float ≥ `size_threshold_usd`. Active company: float ≥ `retain_threshold_usd`, or below it in fewer than `retain_consecutive_reports` consecutive annual floats (R-103) | frames | `BELOW_SIZE_THRESHOLD` |
   | 3 | Latest annual report form is `10-K` (or `10-K/A`), filed within the last 18 months | submissions | `NOT_A_10K_FILER` (20-F/40-F filers) or `NO_RECENT_ANNUAL_REPORT` |
   | 4 | SIC not in the excluded list (`6770` blank checks; `6722`, `6726` investment funds and trusts; `6221` commodity trusts) | submissions | `EXCLUDED_TYPE` |
   | 5 | Entity type is `operating` | submissions | `EXCLUDED_TYPE` |

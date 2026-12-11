@@ -57,6 +57,7 @@ money rule).
 | `inactive_reason` | `varchar(32)` | yes | Set iff `INACTIVE`: `NOT_LISTED`, `BELOW_SIZE_THRESHOLD`, `NOT_A_10K_FILER`, `NO_RECENT_ANNUAL_REPORT`, `EXCLUDED_TYPE` |
 | `inactive_since` | `date` | yes | Set iff `INACTIVE` |
 | `size_unknown` | `boolean` | no | Default false; active company with no float in the window (research R-103) |
+| `below_retain_count` | `smallint` | no | Default 0, `>= 0`; consecutive annual floats below `retain_threshold_usd`, updated only when a new float arrives (research R-103) |
 | `first_seen_at` | `timestamptz` | no | First admitted |
 | `last_evaluated_at` | `timestamptz` | no | Last universe run that evaluated it |
 | `universe_rules_version` | `varchar(32)` | no | Version that set its status and classification |

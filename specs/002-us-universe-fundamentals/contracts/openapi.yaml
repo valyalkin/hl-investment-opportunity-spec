@@ -280,6 +280,7 @@ components:
         publicFloatAsOf: { type: [string, "null"], format: date }
         publicFloatSource: { type: [string, "null"], enum: [EDGAR, null], description: "Provider of the float; null when publicFloat is null" }
         sizeUnknown: { type: boolean }
+        sizeBuffer: { type: boolean, description: "Active company whose latest public float is below the admission threshold, kept by the retain rule (FR-001)" }
         yearsAvailable: { type: [integer, "null"], description: "Number of distinct fiscal years with at least one annual fact; null before the first fundamentals load" }
         status: { $ref: "#/components/schemas/CompanyStatus" }
         inactiveReason: { oneOf: [ { $ref: "#/components/schemas/InactiveReason" }, { type: "null" } ] }
@@ -459,6 +460,7 @@ components:
             publicFloatAsOf: "2025-03-31"
             publicFloatSource: EDGAR
             sizeUnknown: false
+            sizeBuffer: false
             yearsAvailable: 17
             status: ACTIVE
             inactiveReason: null
@@ -477,6 +479,7 @@ components:
         publicFloatAsOf: "2025-06-30"
         publicFloatSource: EDGAR
         sizeUnknown: false
+        sizeBuffer: false
         yearsAvailable: 11
         status: ACTIVE
         inactiveReason: null
