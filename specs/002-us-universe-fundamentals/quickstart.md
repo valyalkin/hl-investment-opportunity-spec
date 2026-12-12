@@ -37,7 +37,7 @@ Expected:
    `factsInserted = 0` (nothing new), outcome `SUCCEEDED` (SC-006).
 3. In the app (`http://localhost:3000`), signed in:
    - **Companies** lists the fixture companies once each; Alphabet shows only GOOGL and
-     JPMorgan only JPM (no preferred, note or fund tickers); search "goog" finds Alphabet; the
+     JPMorgan only JPM (no preferred, note or fund tickers); search "googl" finds Alphabet (search matches a whole ticker or part of a name); the
      notice is visible (US1).
    - **Apple** company page: years newest first, values with provenance; the filing link opens
      the SEC archive folder (US2-AS1/2).
