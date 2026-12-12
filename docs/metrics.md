@@ -79,13 +79,13 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 
 ## 5. Extra facts for the special scorecards
 
-| Key | Fact | Scorecard | In plain words / role |
-|---|---|---|---|
-| `net_interest_income` | Net interest income | Banks | A bank's core earnings: interest earned minus interest paid on deposits |
-| `credit_loss_provision` | Provision for credit losses | Banks | Money set aside for loans expected to go bad; rising provisions are the early stress signal for a bank |
-| `noninterest_expense` | Non-interest expense | Banks | Running costs, for the **efficiency ratio** (costs ÷ revenue, lower is better) |
-| `real_estate_depreciation` | Depreciation of real estate | REITs | Needed for **FFO** (funds from operations ≈ net income + property depreciation − gains on property sales), the REIT equivalent of earnings |
-| `gain_on_property_sales` | Gains on sale of real estate | REITs | Subtracted in FFO, so one-off sales don't look like recurring earnings |
+| Key | Fact | Scorecard | In plain words | What it feeds |
+|---|---|---|---|---|
+| `net_interest_income` | Net interest income | Banks | A bank's core earnings: interest earned minus interest paid on deposits | Bank scorecard (004): the core earnings line; its trend and its share of revenue |
+| `credit_loss_provision` | Provision for credit losses | Banks | Money set aside for loans expected to go bad; rising provisions are the early stress signal for a bank | Bank scorecard (004): provisions rising faster than loans are the early stress signal |
+| `noninterest_expense` | Non-interest expense | Banks | Running costs, for the **efficiency ratio** (costs ÷ revenue, lower is better) | Bank scorecard (004): efficiency ratio (non-interest expense ÷ revenue, lower is better) |
+| `real_estate_depreciation` | Depreciation of real estate | REITs | Needed for **FFO** (funds from operations ≈ net income + property depreciation − gains on property sales), the REIT equivalent of earnings | REIT scorecard (004): FFO ≈ net income + property depreciation − gains on property sales |
+| `gain_on_property_sales` | Gains on sale of real estate | REITs | Subtracted in FFO, so one-off sales don't look like recurring earnings | REIT scorecard (004): subtracted in FFO so one-off sales do not count as recurring earnings |
 
 Known limits:
 
