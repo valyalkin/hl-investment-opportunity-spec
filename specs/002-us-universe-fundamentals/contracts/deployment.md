@@ -6,13 +6,19 @@ deployments are unchanged except for new image tags. Research: R-119.
 
 ## hl-helm `charts/apps/hl-invest`: one CronJob per worker job
 
-`values.yaml` replaces the single `worker:` block with a `workers:` list; `templates/worker.yaml`
-ranges over it, rendering one CronJob each with 001's settings (`concurrencyPolicy: Forbid`,
-`startingDeadlineSeconds: 600`, history limits 3/3, `backoffLimit: 0`, `restartPolicy: Never`,
-`terminationGracePeriodSeconds: 30`). The image, env and secrets are shared (`workerDefaults:`).
+`values.yaml` keeps the `worker:` block for what every job shares (image, env, Vault secrets,
+Postgres) and adds a `worker.jobs` list; `templates/worker.yaml` ranges over it, rendering one
+CronJob each with 001's settings (`concurrencyPolicy: Forbid`, `startingDeadlineSeconds: 600`,
+history limits 3/3, `backoffLimit: 0`, `restartPolicy: Never`, `terminationGracePeriodSeconds: 30`).
+The Vault secrets are rendered once and shared.
 
 ```yaml
-workerDefaults:
+worker:
+  timeZone: Etc/UTC
+  jobs:
+    - {name: heartbeat,            schedule: "0 6 * * *", activeDeadlineSeconds: 3600, resources: {limits: {memory: 256Mi}}}
+    - {name: universe-refresh,     schedule: "0 2 * * 0", activeDeadlineSeconds: 3600, resources: {limits: {memory: 512Mi}}}   # Sunday 02:00 UTC
+    - {name: fundamentals-refresh, schedule: "0 4 * * 0", activeDeadlineSeconds: 3600, resources: {limits: {memory: 768Mi}}}   # after the universe
   workload:
     image: {name: hl-invest-worker, tag: "<run>-<sha7>", digest: "sha256:<…>"}
     tmpDirs: [/tmp]
@@ -20,32 +26,24 @@ workerDefaults:
       - {name: DATABASE_HOST, value: postgres-rw.postgres.svc.cluster.local}
       - {name: DATABASE_PORT, value: "5432"}
       - {name: DATABASE_NAME, value: hl_invest}
+      - {name: LOG_LEVEL, value: INFO}
       - {name: EDGAR_MODE, value: live}
-    secrets:
-      - {vaultPath: apps/hl-invest/worker, keys: {sec_user_agent: SEC_USER_AGENT}}
+  secrets:
+    sec: {vaultPath: apps/hl-invest/worker, rolloutRestart: false, keys: {sec_user_agent: SEC_USER_AGENT}}
   dependencies:
     postgres: {…as in 001…}
-
-workers:
-  - name: heartbeat
-    schedule: "0 6 * * *"
-    activeDeadlineSeconds: 3600
-    resources: {limits: {memory: 256Mi}}
-  - name: universe-refresh
-    schedule: "0 2 * * 0"            # Sunday 02:00 UTC
-    activeDeadlineSeconds: 3600      # = jobs.max_duration
-    resources: {limits: {memory: 512Mi}}
-  - name: fundamentals-refresh
-    schedule: "0 4 * * 0"            # Sunday 04:00 UTC, after the universe refresh
-    activeDeadlineSeconds: 3600
-    resources: {limits: {memory: 768Mi}}
 ```
 
-CronJob names: `hl-invest-worker-<name>`; args `["run", "<name>"]`. `values.schema.json` and
-`ci/default-values.yaml` are updated; render with `helm template` and check three CronJobs.
-The release workflow's image-tag bump in hl-helm updates `workerDefaults.workload.image` once for
-all three (the onboarding workflow's `yq` path changes from `.worker.workload.image` to
-`.workerDefaults.workload.image`).
+CronJob names: `hl-invest-worker-<name>`, label `hl-invest/job: <name>`; args `["run", "<name>"]`.
+Chart version 0.3.0 → 0.4.0. `values.schema.json` is updated (`worker.jobs` required; the old
+`worker.schedule`/`job`/`activeDeadlineSeconds` removed) and `scripts/validate.sh` passes.
+
+**Deviation from the plan (2026-12-12):** the plan named the shared block `workerDefaults:` and the
+list `workers:`. hl-helm's `scripts/bump-image.py`, which every service's release workflow calls
+with its `homelab.yaml` service name, pins `<service>.workload.image` and requires a top-level
+`<service>:` block and `templates/<service>.yaml`. Keeping `worker:` leaves that script, the
+worker's `homelab.yaml` and its release workflow unchanged; one bump still updates all three
+CronJobs (checked on a scratch copy).
 
 ## Vault
 

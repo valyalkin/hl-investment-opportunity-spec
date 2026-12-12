@@ -79,7 +79,7 @@ Each task in `tasks.md` names its skill; that skill's definition of done is part
 | `backend-developer` | Migrations V3–V5 + `R__fact_definitions.sql`; company, facts, metrics, coverage controllers, services, repositories (native SQL for the as-of query), DTOs, problem types, ITs, `contracts/api.yaml` export | US1–US4 |
 | `python-backend-developer` | EDGAR client (rate limiter, retries, replay transport), rule-file models, universe and fundamentals services, repositories, jobs in the registry, fixtures and golden tests, `make check` (no HTTP layer, no Alembic) | US1–US3 |
 | `frontend-developer` | `/companies`, `/companies/[companyId]`, `/metrics`, Data status coverage, `NotAdviceNotice`, facts table, tooltip, generated types, unit + Playwright tests | US1–US4 |
-| `homelab:hl-service-config` | Chart change to a `workers:` list, Vault secret reference, release-workflow `yq` path | Deploy |
+| `homelab:hl-service-config` | Chart change to a `worker.jobs` list, Vault secret reference (release workflow unchanged) | Deploy |
 | `homelab:hl-deploy-status` | Verification after each hl-helm merge and the first manual runs | Deploy, SC-007/008 |
 
 ## Constitution Check
@@ -126,7 +126,7 @@ specs/002-us-universe-fundamentals/
 │   ├── worker-cli.md    # universe-refresh, fundamentals-refresh: steps, env, counts, logs
 │   ├── rule-files.md    # universe-rules.yaml, fact-rules.yaml: shape, validation, golden tests
 │   ├── web-routes.md    # /companies, /companies/[id], /metrics, Data status coverage
-│   └── deployment.md    # workers: list, Vault secret, rollout order
+│   └── deployment.md    # worker.jobs list, Vault secret, rollout order
 ├── checklists/requirements.md
 └── tasks.md             # Phase 2 (/speckit-tasks)
 ```
@@ -190,7 +190,7 @@ hl-invest-frontend/                                    # frontend-developer
 └── e2e/  companies.spec.ts, company-facts.spec.ts, metrics-guide.spec.ts, data-coverage.spec.ts
 
 hl-helm/charts/apps/hl-invest/                         # hl-service-config
-├── values.yaml, values.schema.json, ci/default-values.yaml   # workerDefaults + workers: list
+├── values.yaml, values.schema.json, ci/default-values.yaml   # worker: shared settings + worker.jobs list
 └── templates/worker.yaml                              # range over workers
 ```
 
@@ -210,7 +210,7 @@ and classification logic in `service/` can be golden-tested without I/O.
    golden and integration tests; `make check`.
 3. **Frontend** (`frontend-developer`): `generate:api`; Companies (US1), company page and facts
    table (US2), Data status coverage (US3), Metrics guide and tooltips (US4); unit + Playwright.
-4. **Deploy** (`hl-service-config`, `hl-deploy-status`): Vault secret, chart `workers:` list,
+4. **Deploy** (`hl-service-config`, `hl-deploy-status`): Vault secret, chart `worker.jobs` list,
    rollout order in deployment.md, first manual runs, quickstart §5 checks, then the 4-week watch
    (§6).
 

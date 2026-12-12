@@ -434,7 +434,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 ## R-119: Chart: more than one CronJob
 
 - **Decision**: Change hl-helm `charts/apps/hl-invest` from a single `worker:` CronJob to a
-  `workers:` list, one CronJob per job, sharing the image, env and secrets:
+  `worker.jobs` list (implemented under the existing `worker:` block, contracts/deployment.md), one CronJob per job, sharing the image, env and secrets:
 
   | Job | Schedule (UTC) | `activeDeadlineSeconds` | Memory limit |
   |---|---|---|---|
