@@ -592,7 +592,7 @@ components:
             scorecardModel: GENERAL
             minCoreYears: 12
             gapCount: 0
-            lastFiscalYearEnd: "2025-06-30"
-            lastAnnualFiledOn: "2024-09-12"
+            lastFiscalYearEnd: "2024-06-30"
+            lastAnnualFiledOn: "2024-08-29"
             stale: true
         page: { number: 0, size: 50, totalElements: 1, totalPages: 1 }
