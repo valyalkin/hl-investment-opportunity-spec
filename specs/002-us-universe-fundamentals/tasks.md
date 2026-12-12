@@ -287,7 +287,7 @@ then prove the success criteria on the homelab.
 - [X] T105 [P] Backend performance IT `BE-T/controller/CompanyPerformanceIT.kt` (SC-009): seed 1,500 companies with ≈ 30 facts × 17 years each (≈ 0.8 M fact rows, bulk-inserted with `COPY` or batched JDBC); list (including the per-page `yearsAvailable` aggregate over ≈ 0.8 M fact rows), search and facts endpoints each answer well under the page budget (assert < 500 ms server time) · skill: backend-developer
 - [X] T106 [P] Update `hl-invest-worker/README.md` (new jobs, env vars, `EDGAR_MODE`, recording fixtures, never commit the user agent) and `hl-invest-worker/.env.example` if present (no secret values) · skill: python-backend-developer
 - [X] T107 [P] Update `docs/architecture.md` and `docs/roadmap.md` where 002 changed them (row 002 status, the `workers:` chart list, rule files location); keep `docs/metrics.md` and `R__fact_definitions.sql` in step (same keys, same wording) · skill: none
-- [ ] T108 Final gates in all four repos (quickstart §2), constitution re-check against plan.md's table, and a final `git status` in each repo showing nothing uncommitted · skill: none
+- [X] T108 Final gates in all four repos (quickstart §2), constitution re-check against plan.md's table, and a final `git status` in each repo showing nothing uncommitted · skill: none
 
 ---
 
