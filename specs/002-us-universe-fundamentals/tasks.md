@@ -252,15 +252,15 @@ hover and keyboard focus show the one-line meaning.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T091 [P] [US4] Frontend unit tests: `hl-invest-frontend/app/ui/metrics/metric-entry.test.tsx` (`id="<key>"`, name, meaning, "What it feeds", scorecard badges, "optional" note), `hl-invest-frontend/app/ui/companies/fact-name-tooltip.test.tsx` (link to `/metrics#<key>`; `shortMeaning` shown on hover **and** focus; `aria-describedby` set), and extend `facts-table.test.tsx`: every rendered fact row has a guide link and a definition (SC-010) · skill: frontend-developer
-- [ ] T092 [P] [US4] Playwright `hl-invest-frontend/e2e/metrics-guide.spec.ts` with mocked backend: guide groups in docs order with the intro text; from a company page, clicking "Operating income" lands on `/metrics#operating_income`; tabbing to a fact name shows its meaning (US4-AS1…AS4) · skill: frontend-developer
+- [X] T091 [P] [US4] Frontend unit tests: `hl-invest-frontend/app/ui/metrics/metric-entry.test.tsx` (`id="<key>"`, name, meaning, "What it feeds", scorecard badges, "optional" note), `hl-invest-frontend/app/ui/companies/fact-name-tooltip.test.tsx` (link to `/metrics#<key>`; `shortMeaning` shown on hover **and** focus; `aria-describedby` set), and extend `facts-table.test.tsx`: every rendered fact row has a guide link and a definition (SC-010) · skill: frontend-developer
+- [X] T092 [P] [US4] Playwright `hl-invest-frontend/e2e/metrics-guide.spec.ts` with mocked backend: guide groups in docs order with the intro text; from a company page, clicking "Operating income" lands on `/metrics#operating_income`; tabbing to a fact name shows its meaning (US4-AS1…AS4) · skill: frontend-developer
 
 ### Implementation for User Story 4
 
-- [ ] T093 [P] [US4] Create `hl-invest-frontend/app/ui/metrics/metric-entry.tsx` and `hl-invest-frontend/app/(protected)/metrics/page.tsx` (groups in docs/metrics.md order, short "How to read this" intro: facts are reported numbers, gaps are never zero; title `Metrics guide · HL Invest`, `robots: noindex`), `hl-invest-frontend/app/(protected)/metrics/loading.tsx` · skill: frontend-developer
-- [ ] T094 [P] [US4] Create `hl-invest-frontend/app/ui/companies/fact-name-tooltip.tsx` (accessible tooltip on hover and focus) · skill: frontend-developer
-- [ ] T095 [US4] Use `fact-name-tooltip.tsx` for fact names in `hl-invest-frontend/app/ui/companies/facts-table.tsx` · skill: frontend-developer
-- [ ] T096 [US4] Add **Metrics guide** to `hl-invest-frontend/app/ui/nav-links.tsx` (final order: Home, Companies, Data status, Metrics guide, Sign out) with `nav.test.tsx`; disallow `/metrics` in `hl-invest-frontend/app/robots.ts` with `seo.test.ts`; make T091–T092 pass; `pnpm typecheck && pnpm lint && pnpm test` green · skill: frontend-developer
+- [X] T093 [P] [US4] Create `hl-invest-frontend/app/ui/metrics/metric-entry.tsx` and `hl-invest-frontend/app/(protected)/metrics/page.tsx` (groups in docs/metrics.md order, short "How to read this" intro: facts are reported numbers, gaps are never zero; title `Metrics guide · HL Invest`, `robots: noindex`), `hl-invest-frontend/app/(protected)/metrics/loading.tsx` · skill: frontend-developer
+- [X] T094 [P] [US4] Create `hl-invest-frontend/app/ui/companies/fact-name-tooltip.tsx` (accessible tooltip on hover and focus) · skill: frontend-developer
+- [X] T095 [US4] Use `fact-name-tooltip.tsx` for fact names in `hl-invest-frontend/app/ui/companies/facts-table.tsx` · skill: frontend-developer
+- [X] T096 [US4] Add **Metrics guide** to `hl-invest-frontend/app/ui/nav-links.tsx` (final order: Home, Companies, Data status, Metrics guide, Sign out) with `nav.test.tsx`; disallow `/metrics` in `hl-invest-frontend/app/robots.ts` with `seo.test.ts`; make T091–T092 pass; `pnpm typecheck && pnpm lint && pnpm test` green · skill: frontend-developer
 
 **Checkpoint**: All four stories work on fixtures (quickstart §3).
 
