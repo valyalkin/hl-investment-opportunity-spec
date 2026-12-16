@@ -56,7 +56,7 @@ status page shows coverage, gaps and stale data."
   right suffixes). Further share classes (e.g. GOOG, BRK-A) are added in 003, where the price
   provider identifies each security's type.
 - Q: Financial companies: one `FINANCIAL` scorecard type, or separate banks and insurers? → A:
-  Separate. Scorecard types are `GENERAL`, `BANK` (SIC 6000–6199), `INSURANCE` (SIC 6300–6411)
+  Separate. Scorecard types are `GENERAL`, `BANK` (SIC 6020–6036 and 6141 from universe-rules 1.1.0; was 6000–6199), `INSURANCE` (SIC 6300–6411)
   and `REIT`; brokers, exchanges and asset managers (SIC 6200–6299) are `GENERAL`, except a short,
   named list of bank holding companies with broker codes (e.g. Goldman Sachs, Morgan Stanley,
   Schwab) moved to `BANK` in the versioned classification table. Bank-only facts (net interest

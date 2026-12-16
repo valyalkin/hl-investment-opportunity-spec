@@ -25,12 +25,15 @@ excluded_ticker_patterns: ['-WT$', '-WS$', '-U$', '-UN$', '-R$', '-RT$', '-P[A-Z
 primary_listing_rule: SEC_FIRST_LISTED
 classification:                  # first match wins; default GENERAL
   - { scorecard: REIT,      sic: [[6798, 6798]] }
-  - { scorecard: BANK,      sic: [[6000, 6199]] }
+  - { scorecard: BANK,      sic: [[6020, 6036], [6141, 6141]] }   # 1.1.0: banks, thrifts, consumer lenders
   - { scorecard: INSURANCE, sic: [[6300, 6411]] }   # 6200–6299 (brokers, exchanges) fall to GENERAL
 classification_exceptions:       # versioned; applied before the SIC table
   - { cik: 886982,  scorecard: BANK, name: Goldman Sachs,  reason: bank holding company filed as SIC 6211 }
   - { cik: 895421,  scorecard: BANK, name: Morgan Stanley, reason: bank holding company filed as SIC 6211 }
   - { cik: 316709,  scorecard: BANK, name: Charles Schwab, reason: savings and loan holding company filed as SIC 6211 }
+  - { cik: 4962,    scorecard: BANK, name: American Express, reason: bank holding company filed as SIC 6199 }
+  - { cik: 1601712, scorecard: BANK, name: Synchrony Financial, reason: savings and loan holding company filed as SIC 6199 }
+  - { cik: 1818874, scorecard: BANK, name: SoFi Technologies, reason: bank holding company filed as SIC 6199 }
 cyclical_sic_ranges:
   - [1000, 1499]
   - [1520, 1531]
@@ -138,12 +141,12 @@ facts:
 
 core_facts:
   GENERAL:   [revenue, operating_income, pretax_income, net_income, operating_cash_flow, capex,
-              total_assets, equity, long_term_debt, cash, diluted_shares]
+              total_assets, equity, cash, diluted_shares]   # 1.1.0: long_term_debt not core
   BANK:      [revenue, net_income, total_assets, equity, diluted_shares, net_interest_income,
               credit_loss_provision]
   INSURANCE: [revenue, net_income, total_assets, equity, diluted_shares]
-  REIT:      [revenue, operating_income, pretax_income, net_income, operating_cash_flow,
-              total_assets, equity, long_term_debt, cash, diluted_shares, real_estate_depreciation]
+  REIT:      [revenue, net_income, operating_cash_flow, total_assets, equity, cash, diluted_shares,
+              real_estate_depreciation]   # 1.1.0: no operating/pre-tax income, no long_term_debt
 
 not_applicable:                   # facts that produce no gaps for this scorecard
   BANK:      [cost_of_revenue, gross_profit, current_assets, current_liabilities, capex, ppe_net,
@@ -168,6 +171,11 @@ optional_facts: [stock_based_compensation, short_term_borrowings, goodwill, inta
   a defined fact.
 - Concepts are `us-gaap:` or `dei:` names; no duplicates within a fact.
 - A `fallback_fact` exists and has no fallback of its own (no chains).
+- `fallback_concepts` (1.1.0): lines with a nearby meaning, tried per period only when neither
+  `concepts` nor `derive` gave a value; values are marked `is_fallback` (**F**). Not allowed on a
+  derive-only fact or repeating a concept. Used for `long_term_debt` (total `LongTermDebt` when no
+  current portion is reported), `diluted_shares` (basic shares or units when no diluted line) and
+  `real_estate_depreciation` (plain D&A).
 - `derive` is `minus: [a, b]` or `sum: {required, optional}` (with optional `prefer`); inputs are
   concepts or fact keys that are not derived themselves (no chains); a fact with `derive` and no
   `concepts` is derive-only.

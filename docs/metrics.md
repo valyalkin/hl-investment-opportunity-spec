@@ -25,7 +25,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 
 | Key | Fact | In plain words | What it feeds |
 |---|---|---|---|
-| `revenue` | Revenue | Total sales to customers | Growth rate; denominator of every margin; Piotroski asset turnover; Altman sales / assets; Beneish sales growth (fast growth makes manipulation easier); the starting point of the valuation model |
+| `revenue` | Revenue | Total sales to customers. Banks: interest and dividend income plus fee (noninterest) income | Growth rate; denominator of every margin; Piotroski asset turnover; Altman sales / assets; Beneish sales growth (fast growth makes manipulation easier); the starting point of the valuation model |
 | `cost_of_revenue` / `gross_profit` | Cost of revenue, or gross profit directly | What it cost to make or deliver what was sold | **Gross margin**: high and stable suggests pricing power, a sign of a moat. Gross profit / assets (strategy §5); Piotroski rising gross margin; Beneish gross margin index |
 | `sga` | Selling, general and administrative costs | Overheads: sales staff, offices, management | Beneish: overheads growing faster than sales is a warning |
 | `depreciation_amortization` | Depreciation and amortisation | The yearly accounting cost of wearing out equipment and acquired assets | Added back to get **EBITDA** (for net debt / EBITDA). Capex vs D&A shows whether the company only maintains or actually grows. Beneish: slowing depreciation can flatter profit |
@@ -50,12 +50,12 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `goodwill` | Goodwill (optional) | The premium paid for acquired companies above the value of their net assets; many companies have none | **Tangible book value** (equity − goodwill − intangibles) for **price-to-tangible-book**, the standard bank valuation; **return on tangible equity**; **ROIC excluding goodwill**, which separates business quality from acquisition prices |
 | `intangibles` | Intangible assets, excluding goodwill (optional) | Acquired brands, customer lists, patents and similar | Same as goodwill: tangible book value, return on tangible equity, ROIC excluding goodwill |
 | `total_liabilities` | Total liabilities | Everything it owes | Altman market value vs liabilities; Beneish leverage index |
-| `long_term_debt` | Long-term debt (non-current) | Borrowings due after one year, excluding the part due this year | Piotroski falling leverage (long-term debt ÷ assets); part of total debt |
+| `long_term_debt` | Long-term debt (non-current) | Borrowings due after one year, excluding the part due this year. When a company reports only its total long-term debt and no current portion, that total is shown, marked **F** (fallback). Not a core fact: a debt-free company has none | Piotroski falling leverage (long-term debt ÷ assets); part of total debt |
 | `current_debt` | Current portion of long-term debt | The slice of long-term borrowings that falls due within a year | Part of total debt; a large amount due during a credit freeze is a real danger |
 | `short_term_borrowings` | Short-term borrowings | Commercial paper and other loans taken for less than a year (optional: many companies have none) | Part of total debt; short-term funding can vanish in a panic |
 | `total_debt` | Total debt | All interest-bearing borrowings: long-term, its current portion and short-term loans (derived when not reported as one line) | **Net debt = total debt − cash**; **net debt / EBITDA** (want below ~2.5×); invested capital in ROIC; subtracted from company value to get value per share. Excludes operating leases (next row); 004 decides whether to add them |
 | `operating_lease_liabilities` | Operating lease liabilities (optional) | Rent commitments the company has signed (stores, offices, aircraft), on the balance sheet since 2019 | **Lease-adjusted net debt and leverage** for retailers, restaurants and airlines; Altman Z and invested capital; aligning US figures with IFRS filers (Canada), where leases are counted as debt |
-| `equity` | Shareholders' equity | Book value: assets minus liabilities, owned by shareholders | Invested capital (equity + debt − cash) in ROIC; **ROE**; price-to-book (key for banks) |
+| `equity` | Shareholders' equity | Book value: assets minus liabilities, owned by shareholders (partners' capital for partnerships) | Invested capital (equity + debt − cash) in ROIC; **ROE**; price-to-book (key for banks) |
 | `preferred_equity` | Preferred stock (optional) | The part of equity that belongs to preferred shareholders | Common book value = equity − preferred equity, for book and tangible book value per common share (banks, REITs) |
 | `retained_earnings` | Retained earnings | All profits ever kept rather than paid out | Altman Z: a long record of kept profits means a mature, resilient business |
 
@@ -73,7 +73,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 
 | Key | Fact | In plain words | What it feeds |
 |---|---|---|---|
-| `diluted_shares` | Diluted weighted-average shares | Average share count, counting options and convertibles | Per-share values (EPS, FCF per share, value per share); **share count trend**: shrinking = buybacks (good), growing = dilution (bad); Piotroski no new shares |
+| `diluted_shares` | Diluted weighted-average shares | Average share count, counting options and convertibles (units for partnerships). Where no diluted count is reported, the basic count is shown, marked **F** | Per-share values (EPS, FCF per share, value per share); **share count trend**: shrinking = buybacks (good), growing = dilution (bad); Piotroski no new shares |
 | `shares_outstanding` | Shares outstanding (cover page, `dei`) | Share count at the latest date | × price (003) = **market capitalisation**, for valuation multiples and Altman Z |
 | `public_float` | Public float (cover page, `dei`) | Market value of shares held by the public | **Universe size filter in 002** (≥ ~US$2B) until prices arrive in 003 |
 

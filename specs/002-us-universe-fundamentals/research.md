@@ -145,7 +145,7 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   | Scorecard / flag | SIC codes |
   |---|---|
   | `REIT` | 6798 |
-  | `BANK` | 6000–6199 (banks, savings institutions, credit and card lenders), plus the CIK exceptions below |
+  | `BANK` | 6020–6036 (banks and savings institutions) and 6141 (consumer lenders), plus the CIK exceptions below. Rest of 6000–6199 (crypto, payments, mortgage, card networks) is `GENERAL` (universe-rules 1.1.0) |
   | `INSURANCE` | 6300–6411 (insurance carriers and agents) |
   | `GENERAL` | everything else, including 6200–6299 (brokers, exchanges, asset managers) |
   | `cyclical = true` | 1000–1499 (mining, coal, oil & gas, minerals), 2600–2631 (paper and pulp), 2810–2821 (basic chemicals), 2900–2999 (refining), 3310–3399 (primary metals), 3711–3716 (motor vehicles), 1531 and 1520–1529 (homebuilders), 4400–4499 (shipping), 4512 (airlines) |
@@ -155,7 +155,11 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
   D&A where property depreciation is not reported separately (docs/metrics.md "Known limits").
 - **CIK exceptions** (`classification_exceptions` in `universe-rules.yaml`, versioned): bank
   holding companies filed under broker codes (SIC 6211) go to `BANK`: Goldman Sachs, Morgan
-  Stanley, Charles Schwab. Each entry names the company and the reason.
+  Stanley, Charles Schwab; and, from universe-rules 1.1.0, those filed as SIC 6199: American
+  Express, Synchrony, SoFi. Each entry names the company and the reason.
+- **Revised 2026-12-16 (live run)**: 6000–6199 had put 17 SIC-6199 companies (crypto miners,
+  Coinbase, Circle, Strategy) plus payments and mortgage firms into `BANK`, where bank-only core
+  facts were missing forever. Probe of the live SEC data, 68 companies, confirmed the split.
 - **Rationale**: approach §3.3 (separate models for banks and insurers; cyclicals excluded at
   first). Revised 2026-12-11 (finance review): one `FINANCIAL` type made insurers, exchanges and
   asset managers fail bank-only core facts forever. SIC is the only
@@ -352,11 +356,15 @@ otherwise. Every `NEEDS CLARIFICATION` from the Technical Context is resolved be
 
 - **Decision**: In `fact-rules.yaml`:
   - Core `GENERAL`: revenue, operating_income, pretax_income, net_income, operating_cash_flow,
-    capex, total_assets, equity, long_term_debt, cash, diluted_shares.
+    capex, total_assets, equity, cash, diluted_shares. (fact-rules 1.1.0 removed long_term_debt:
+    a debt-free company reports no debt line, so it was always short. It stays applicable.)
   - Core `BANK`: revenue, net_income, total_assets, equity, diluted_shares,
     net_interest_income, credit_loss_provision.
   - Core `INSURANCE`: revenue, net_income, total_assets, equity, diluted_shares.
-  - Core `REIT`: the `GENERAL` core minus capex, plus real_estate_depreciation.
+  - Core `REIT`: revenue, net_income, operating_cash_flow, total_assets, equity, cash,
+    diluted_shares, real_estate_depreciation. (1.1.0: REITs pay no corporate tax and mostly
+    report no operating or pre-tax income line; the live run of 2026-12-16 showed both short for
+    most REITs.)
   - **Applicable** (for gaps): `GENERAL` all general facts; `BANK` excludes cost of revenue,
     gross profit, current assets/liabilities, capex, PP&E and total debt; `INSURANCE` excludes
     the same except total debt (holding-company debt matters) plus the bank-only facts; `REIT` excludes cost of revenue, gross
