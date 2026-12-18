@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-10
 
-**Status**: Draft
+**Status**: Implemented (deployed 2026-12-18; 4-week watch until 2027-01-10)
 
 **Input**: User description: "002 US universe and fundamentals. Build the US company universe and 10+ years of annual financial facts from SEC EDGAR (free, no key, User-Agent required, ≤10 req/s). Users see: (P1) a Companies list — NYSE/Nasdaq 10-K filers, public float ≥ ~US$2B (dei:EntityPublicFloat as size proxy until prices arrive in 003; liquidity filter deferred to 003), excluding funds/ETFs/SPACs (SIC 6770), foreign 20-F/40-F filers (Canada comes later), one company per CIK with share classes as listings, classified by SIC into scorecard model GENERAL/FINANCIAL/REIT and a cyclical flag; companies that drop out are marked inactive, never deleted. (P2) a Company page with annual facts per metric per fiscal year, each showing source XBRL tag, filing (accession, form) and filed date; restatements add rows (point-in-time, as-of view); missing/invalid values are flagged gaps with a reason, never zero. Metric set and meanings: docs/metrics.md; metric mapping is versioned worker config with ordered XBRL concept fallbacks (e.g. operating income → pre-tax income). (P3) the Data status page gains coverage: years covered per company and metric, gaps, stale data (no new 10-K ~15 months after fiscal year end), and the two new jobs (universe refresh, fundamentals refresh, weekly, idempotent). (P4) a Metrics guide page explaining each fact in plain language and what it feeds, linked from the company page facts table with hover text. The "not financial advice" notice is required from this feature. Development and tests use recorded EDGAR responses, never live calls."
 
