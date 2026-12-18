@@ -27,7 +27,7 @@ The frontend also had `/metrics` open without sign-in (frontend #4).
 | Criterion | Result | Evidence |
 |---|---|---|
 | SC-001 count | **Pass** | 1,346 active companies after the first load (1,347 after the 2026-12-18 run admitted Photronics). Within 800–2,000 |
-| SC-001 sample | **Pass, 30 of 30** after universe-rules 1.2.0 (29 of 30 before: ExxonMobil was missing); see below |
+| SC-001 sample | **Pass, 30 of 30** after universe-rules 1.2.0 | 29 of 30 before: ExxonMobil was missing; see below |
 | SC-002 | **Pass** after fact-rules 1.2.0 | Every fact meets the Phase 0 years. Before 1.2.0, JPMorgan long-term debt had 6 years against 18; see below |
 | SC-003 | **Pass, 50 of 50** | Random stored values, each matched to the same concept, filing and period in SEC company facts |
 | SC-004 | **Pass** | 0 stored facts without a filing, date or source. The 20,660 zero values are all reported zeros (preferred equity, goodwill impairment, buybacks…), none derived |
