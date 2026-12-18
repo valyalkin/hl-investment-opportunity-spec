@@ -57,26 +57,34 @@ The worker never writes user data; users never write market data.
 ## 3. Identity of companies and securities
 
 - **Company (issuer)**: internal UUID; SEC CIK when it has one; country; reporting standard
-  (`US_GAAP`, `IFRS`); scorecard model (`GENERAL`, `FINANCIAL`, `REIT`) and a
-  `cyclical` flag (excluded from scoring at first, see approach Step 3.3).
+  (`US_GAAP`, `IFRS`); scorecard model (`GENERAL`, `BANK`, `INSURANCE`, `REIT`, from the SIC code
+  plus a versioned exceptions list) and a `cyclical` flag (excluded from scoring at first, see
+  approach Step 3.3). Companies that leave the universe are marked inactive with a reason, never
+  deleted.
 - **Listing (security)**: internal UUID; exchange as ISO 10383 MIC (`XNYS`, `XNAS`, `XTSE`,
   `XSES`, `XHKG`) + ticker; trading currency; belongs to one company.
 - A company listed twice (e.g. a Canadian bank on TSX and NYSE) is **one company with two
   listings**. One listing is marked primary and is used for price-based analysis in its own
-  currency.
+  currency. In 002 each US company has one listing: the first NYSE/Nasdaq ticker the SEC lists
+  for it; other share classes are added in 003, which also makes the most-traded class primary.
 - Tickers change and are reused; they are attributes, not keys.
 
 ## 4. Point-in-time storage
 
 - **Financial facts** are stored one value per row: company, normalised metric
   (`revenue`, `operating_income`, …), period (start, end, fiscal year/quarter), value, unit and
-  currency, the source concept (XBRL tag), the filing (accession number, form type) and its
-  **filed date**, and when we retrieved it.
+  currency (as reported, never converted), the source concept (XBRL tag), the provider
+  (`EDGAR`), the filing (accession number, form type) and its **filed date**, and when we
+  retrieved it. Fiscal year = the period-end year, or the year before for January–May year ends.
 - **Restatements add rows, never overwrite.** "What was known on date D" = for each metric and
-  period, the latest fact filed on or before D. Every calculation uses this view.
+  period, the latest fact filed on or before D. Every calculation uses this view. Each row is
+  marked `ORIGINAL`, `RESTATEMENT` or `SPLIT` (a share count re-stated for a stock split).
 - **Metric mapping** (normalised metric → ordered list of XBRL concepts, per taxonomy, with
   fallbacks such as pre-tax income for missing operating income) is versioned configuration in
-  the worker, as Phase 0 showed labels differ by company and over time.
+  the worker, as Phase 0 showed labels differ by company and over time: `rules/fact-rules.yaml`
+  (facts, concepts, checks, core facts per scorecard) and `rules/universe-rules.yaml` (filters,
+  size thresholds, classification) in `hl-invest-worker`. Every run records both versions. The
+  facts' plain-language meanings are in [metrics.md](metrics.md) and the app's Metrics guide.
 - **Prices**: daily bars per listing, in the listing's currency, with source and retrieval time.
   *Open (003):* whether to store raw prices plus split/dividend adjustment factors or provider-
   adjusted prices; it must allow point-in-time reconstruction.
@@ -111,6 +119,9 @@ The worker never writes user data; users never write market data.
 | Regime, opportunity scan, valuation | computed | Daily, after prices |
 
 - Each job is a CronJob with `concurrencyPolicy: Forbid`; jobs are idempotent and safe to re-run.
+  In hl-helm they are entries of the `hl-invest` chart's `worker.jobs` list (name, schedule,
+  deadline, memory), sharing the image, environment and secrets under `worker:`. Universe refresh
+  runs Sunday 02:00 UTC and fundamentals refresh Sunday 04:00 UTC.
 - Provider credentials come from Vault as environment variables: `SEC_USER_AGENT` (contact
   string required by the SEC), `EODHD_API_TOKEN`, `FRED_API_KEY`.
 - Development and tests use **recorded responses** (record/replay cache) and synthetic price
@@ -129,7 +140,7 @@ Following [strategy-improvements.md §8](strategy-improvements.md):
 | Question | Decided in |
 |---|---|
 | Hostname, chart name, repository names, default base currency | 001 |
-| Universe filters (market cap, liquidity) and how dual listings pick a primary | 002 |
+| Universe filters and primary listing: public float ≥ US$2B to admit, dropped after two annual floats below US$1B; first SEC-listed ticker as primary (002). Liquidity filter and most-traded class as primary | 003 |
 | Raw vs adjusted price storage; EODHD plan tier (pending Phase 0 check) | 003 |
 | Which [strategy-improvements](strategy-improvements.md) proposals are adopted (quality trend metrics §5, tiered margin of safety §3, parking spot §1) | 004, 007, 009 |
 | Python data-access library and project layout | the Python development skill |
