@@ -73,7 +73,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 
 | Key | Fact | In plain words | What it feeds |
 |---|---|---|---|
-| `diluted_shares` | Diluted weighted-average shares | Average share count, counting options and convertibles (units for partnerships). Where no diluted count is reported, it is estimated as net income ÷ diluted EPS (when EPS is at least $0.50), or else the basic count is shown; both are marked **F**. For companies with several share classes the estimate counts shares of the class the EPS is for (e.g. class A equivalents) | Per-share values (EPS, FCF per share, value per share); **share count trend**: shrinking = buybacks (good), growing = dilution (bad); Piotroski no new shares |
+| `diluted_shares` | Diluted weighted-average shares | Average share count, counting options and convertibles (units for partnerships). Where no diluted count is reported, it is estimated as net income ÷ diluted EPS (when EPS is at least $0.50), or else the basic count is shown; both are marked **F**. For companies with several share classes the estimate counts shares of the class the EPS is for (e.g. class A equivalents). Shown as filed: years before a stock split stay on the old basis until 003 brings split history | Per-share values (EPS, FCF per share, value per share); **share count trend**: shrinking = buybacks (good), growing = dilution (bad); Piotroski no new shares |
 | `shares_outstanding` | Shares outstanding (cover page, `dei`) | Share count at the latest date | × price (003) = **market capitalisation**, for valuation multiples and Altman Z |
 | `public_float` | Public float (cover page, `dei`) | Market value of shares held by the public | **Universe size filter in 002** (≥ ~US$2B) until prices arrive in 003 |
 
@@ -84,7 +84,7 @@ Status: **draft**. The keys are proposed and are fixed in 002's `plan.md` / `dat
 | `net_interest_income` | Net interest income | Banks | A bank's core earnings: interest earned minus interest paid on deposits | Bank scorecard (004): the core earnings line; its trend and its share of revenue |
 | `credit_loss_provision` | Provision for credit losses | Banks | Money set aside for loans expected to go bad; rising provisions are the early stress signal for a bank | Bank scorecard (004): provisions rising faster than loans are the early stress signal |
 | `noninterest_expense` | Non-interest expense | Banks | Running costs, for the **efficiency ratio** (costs ÷ revenue, lower is better) | Bank scorecard (004): efficiency ratio (non-interest expense ÷ revenue, lower is better) |
-| `real_estate_depreciation` | Depreciation of real estate | REITs | Needed for **FFO** (funds from operations ≈ net income + property depreciation − gains on property sales), the REIT equivalent of earnings | REIT scorecard (004): FFO ≈ net income + property depreciation − gains on property sales |
+| `real_estate_depreciation` | Depreciation of real estate | REITs | Needed for **FFO** (funds from operations ≈ net income + property depreciation − gains on property sales), the REIT equivalent of earnings. Where no real-estate line is reported, total depreciation and amortisation is shown, marked **F** | REIT scorecard (004): FFO ≈ net income + property depreciation − gains on property sales |
 | `gain_on_property_sales` | Gains on sale of real estate | REITs | Subtracted in FFO, so one-off sales don't look like recurring earnings | REIT scorecard (004): subtracted in FFO so one-off sales do not count as recurring earnings |
 
 Known limits:
