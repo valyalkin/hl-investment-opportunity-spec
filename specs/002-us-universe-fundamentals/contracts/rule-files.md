@@ -34,6 +34,8 @@ classification_exceptions:       # versioned; applied before the SIC table
   - { cik: 4962,    scorecard: BANK, name: American Express, reason: bank holding company filed as SIC 6199 }
   - { cik: 1601712, scorecard: BANK, name: Synchrony Financial, reason: savings and loan holding company filed as SIC 6199 }
   - { cik: 1818874, scorecard: BANK, name: SoFi Technologies, reason: bank holding company filed as SIC 6199 }
+listing_overrides:               # 1.2.0; used only while the SEC tickers file has no row for the CIK
+  - { cik: 34088, ticker: XOM, exchange: NYSE, name: Exxon Mobil, reason: missing from the SEC tickers files since at least 2026-12 }
 cyclical_sic_ranges:
   - [1000, 1499]
   - [1520, 1531]
@@ -173,12 +175,21 @@ optional_facts: [stock_based_compensation, short_term_borrowings, goodwill, inta
 - A `fallback_fact` exists and has no fallback of its own (no chains).
 - `fallback_concepts` (1.1.0): lines with a nearby meaning, tried per period only when neither
   `concepts` nor `derive` gave a value; values are marked `is_fallback` (**F**). Not allowed on a
-  derive-only fact or repeating a concept. Used for `long_term_debt` (total `LongTermDebt` when no
-  current portion is reported), `diluted_shares` (basic shares or units when no diluted line) and
+  derive-only fact or repeating a concept. Used for `long_term_debt` (total `LongTermDebt`, or
+  `LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities` from 1.2.0, when it cannot be
+  split), `diluted_shares` (basic shares or units when no diluted line) and
   `real_estate_depreciation` (plain D&A).
-- `derive` is `minus: [a, b]` or `sum: {required, optional}` (with optional `prefer`); inputs are
-  concepts or fact keys that are not derived themselves (no chains); a fact with `derive` and no
-  `concepts` is derive-only.
+- `derive` is `minus: [a, b]`, `sum: {required, optional}` (with optional `prefer`) or `divide`;
+  inputs are concepts or fact keys that are not derived themselves (no chains); a fact with
+  `derive` and no `concepts` is derive-only.
+  - `sum.not_with_fallback` (1.2.0) names optional parts left out when a required part is a
+    fallback value: `total_debt` doesn't add `current_debt` to a long-term debt that is already a
+    total.
+  - `divide: {numerator: [...], denominator, min_abs_denominator}` (1.2.0): the first numerator
+    reported in the same filing over the denominator, whose unit must be `<numerator unit>/<result
+    unit>`. Skipped when the denominator is closer to zero than `min_abs_denominator`; the result
+    is rounded to a whole number and marked `is_fallback` (**F**) as an estimate. Used for
+    `diluted_shares` = net income ÷ diluted EPS where no diluted line is reported.
 - `unit` is a unit kind matching `fact_definitions.unit_kind`: `MONEY` (any ISO 4217 code, e.g.
   `USD`, `EUR`), `SHARES` (`shares`) or `PER_SHARE` (`<code>/shares`). Amounts are never
   converted in this feature.
