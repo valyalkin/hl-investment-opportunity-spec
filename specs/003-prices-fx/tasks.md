@@ -213,7 +213,7 @@ sorts by drawdown.
 
 ### Tests for User Story 1 ⚠️ (write first, see them fail)
 
-- [ ] T026 [P] [US1] Golden test in `W-T/unit/service/measures/test_listing_measures.py` (rule-files.md):
+- [x] T026 [P] [US1] Golden test in `W-T/unit/service/measures/test_listing_measures.py` (rule-files.md):
   - a flat series → drawdown 0;
   - `crash_35` → −0.350000 at the trough;
   - a new high → 0;
@@ -227,7 +227,7 @@ sorts by drawdown.
   - drawdown rounded to 6 decimals, half-even
 
   · skill: python-backend-developer
-- [ ] T027 [P] [US1] Golden test in `W-T/unit/service/prices/test_bar_checks.py`, one case passing and one failing for each check:
+- [x] T027 [P] [US1] Golden test in `W-T/unit/service/prices/test_bar_checks.py`, one case passing and one failing for each check:
   - `positive_prices`;
   - `high_low_order`;
   - `close_in_range` (0.5% tolerance);
@@ -235,8 +235,8 @@ sorts by drawdown.
   - `max_daily_move` (an +80% tick fails; a ×4 move on a 4:1 split day passes after adjustment)
 
   · skill: python-backend-developer
-- [ ] T028 [P] [US1] Unit test in `W-T/unit/service/prices/test_calendar.py`: trading days from the reference symbol's history; a bulk day with fewer than `min_bulk_rows` rows is not a trading day; "missed trading days since the last bulk date" excludes weekends and holidays · skill: python-backend-developer
-- [ ] T029 [P] [US1] Golden test in `W-T/unit/service/measures/test_company_measures.py` (single class):
+- [x] T028 [P] [US1] Unit test in `W-T/unit/service/prices/test_calendar.py`: trading days from the reference symbol's history; a bulk day with fewer than `min_bulk_rows` rows is not a trading day; "missed trading days since the last bulk date" excludes weekends and holidays · skill: python-backend-developer
+- [x] T029 [P] [US1] Golden test in `W-T/unit/service/measures/test_company_measures.py` (single class):
   - market cap = `shares_outstanding` (latest filed on or before t) × factor(count date, t) × close;
   - a 4:1 split after the cover date → shares × 4;
   - EV = market cap + `total_debt` − `cash` from facts filed on or before t;
@@ -246,7 +246,7 @@ sorts by drawdown.
   - no share count → market cap null and EV `NO_MARKET_CAP`
 
   · skill: python-backend-developer
-- [ ] T030 [US1] Integration test `W-T/integration/test_prices_first_load.py` on fixtures:
+- [x] T030 [US1] Integration test `W-T/integration/test_prices_first_load.py` on fixtures:
   - run `prices-daily` → `SUCCEEDED`, `rule_set_version = market-rules@1.0.0`;
   - every sample listing has bars from 2007 (or since listing), `history_loaded_at` set, splits stored (AAPL 2020-08-31 4/1), `trading_days` filled;
   - `listing_market_measures` has one row per valid bar day after the first window;
@@ -254,49 +254,49 @@ sorts by drawdown.
   - `provider_calls` equals the replayed costs
 
   · skill: python-backend-developer
-- [ ] T031 [US1] Integration test `W-T/integration/test_prices_daily_idempotent.py`: after the first load, two daily runs on the same bulk fixtures → the second writes 0 rows (SC-008), and no measure row is recomputed (`computed_at` unchanged). The daily run after the first load costs exactly 700 calls (5 trailing bulk days + bulk splits + bulk dividends, R-204) both with 5 and with 50 fixture listings, so a normal day's cost does not grow with the universe (SC-012, analysis G5); a daily run above `EODHD_DAILY_CALL_BUDGET / 2` sets `outcome_detail = OVER_HALF_BUDGET`, which Data status shows as a warning · skill: python-backend-developer
-- [ ] T032 [US1] Integration test `W-T/integration/test_prices_budget_resume.py`:
+- [x] T031 [US1] Integration test `W-T/integration/test_prices_daily_idempotent.py`: after the first load, two daily runs on the same bulk fixtures → the second writes 0 rows (SC-008), and no measure row is recomputed (`computed_at` unchanged). The daily run after the first load costs exactly 700 calls (5 trailing bulk days + bulk splits + bulk dividends, R-204) both with 5 and with 50 fixture listings, so a normal day's cost does not grow with the universe (SC-012, analysis G5); a daily run above `EODHD_DAILY_CALL_BUDGET / 2` sets `outcome_detail = OVER_HALF_BUDGET`, which Data status shows as a warning · skill: python-backend-developer
+- [x] T032 [US1] Integration test `W-T/integration/test_prices_budget_resume.py`:
   - a fake `/api/user` leaves 450 calls → the run ends `SUCCEEDED` with `outcome_detail = BUDGET_REACHED`, committed listings keep their bars, and the rest keep `history_loaded_at` null;
   - the next run (full budget) completes them, with no duplicate rows and the sum of `provider_calls` as expected (FR-027, SC-012)
 
   · skill: python-backend-developer
-- [ ] T033 [US1] Integration test `W-T/integration/test_price_correction.py` with the `correction` fixture: the changed bar → `price_bar_revisions` holds the original with its `received_at`; `price_bars` has the new values with `revision = 1`; the stored measures for earlier dates are unchanged; today's measure uses the corrected bar (FR-006) · skill: python-backend-developer
-- [ ] T034 [P] [US1] Integration test `W-T/integration/test_no_token.py`: `EODHD_MODE=live` without a token → `prices-daily` ends `SUCCEEDED` with `NO_PROVIDER_KEY` and makes no HTTP request (FR-026) · skill: python-backend-developer
+- [x] T033 [US1] Integration test `W-T/integration/test_price_correction.py` with the `correction` fixture: the changed bar → `price_bar_revisions` holds the original with its `received_at`; `price_bars` has the new values with `revision = 1`; the stored measures for earlier dates are unchanged; today's measure uses the corrected bar (FR-006) · skill: python-backend-developer
+- [x] T034 [P] [US1] Integration test `W-T/integration/test_no_token.py`: `EODHD_MODE=live` without a token → `prices-daily` ends `SUCCEEDED` with `NO_PROVIDER_KEY` and makes no HTTP request (FR-026) · skill: python-backend-developer
 
 ### Worker implementation for User Story 1
 
-- [ ] T035 [P] [US1] Implement `W/service/prices/bar_checks.py` (pure: checks from `market-rules.yaml`, returns the first failed check name or None) to pass T027 · skill: python-backend-developer
-- [ ] T036 [P] [US1] Implement `W/service/prices/calendar.py` (pure) to pass T028 · skill: python-backend-developer
-- [ ] T037 [US1] Create the repositories:
+- [x] T035 [P] [US1] Implement `W/service/prices/bar_checks.py` (pure: checks from `market-rules.yaml`, returns the first failed check name or None) to pass T027 · skill: python-backend-developer
+- [x] T036 [P] [US1] Implement `W/service/prices/calendar.py` (pure) to pass T028 · skill: python-backend-developer
+- [x] T037 [US1] Create the repositories:
   - `W/repository/price_bar/` (entity and repository): `insert_new(bars)` with ON CONFLICT DO NOTHING; `replace_with_revision(old, new)` copies the old version to `price_bar_revisions` and updates `price_bars` in one statement group, and is the **only** update path; reading the latest bars by listing and range;
   - `W/repository/corporate_action/`: insert only, ON CONFLICT DO NOTHING; a differing provider value is returned for logging as a `CORPORATE_ACTION_CHANGED` issue;
   - a `trading_days` repository
 
   · skill: python-backend-developer
-- [ ] T038 [US1] Implement `W/service/prices/corrections.py` (pure: compare a stored bar with an incoming one, then `UNCHANGED` | `NEW` | `CORRECTED`) and use it in T039/T040 · skill: python-backend-developer
-- [ ] T039 [US1] Implement `W/service/prices/bulk_loader.py`:
+- [x] T038 [US1] Implement `W/service/prices/corrections.py` (pure: compare a stored bar with an incoming one, then `UNCHANGED` | `NEW` | `CORRECTED`) and use it in T039/T040 · skill: python-backend-developer
+- [x] T039 [US1] Implement `W/service/prices/bulk_loader.py`:
   - dates = the trailing `correction_window_days` trading days ∪ missed trading days, up to `bulk_catch_up_max_days`; beyond that, mark affected listings `history_loaded_at = null`;
   - per date, in one transaction: bulk day → map `code` to `listings.provider_symbol` → checks → insert, or correct with a revision; bulk splits and dividends for unread dates; add the trading day;
   - if bulk is unavailable (T001), use the per-listing fallback of R-204
 
   · skill: python-backend-developer
-- [ ] T040 [US1] Implement `W/service/prices/backfill_loader.py`: listings with `history_loaded_at IS NULL`, active companies first by `company_market_latest.market_cap` (else `public_float`) descending; `eod` from `history_start`, `splits`, `div` (3 calls); one transaction per listing; set `history_loaded_at`. On a first run with empty `trading_days`, load the calendar from the reference symbol first · skill: python-backend-developer
-- [ ] T041 [US1] Implement `W/service/measures/listing_measures.py` (pure: a monotonic deque for the rolling max on split-adjusted closes, the 63-day median ADTV, `Decimal` throughout) to pass T026 · skill: python-backend-developer
-- [ ] T042 [US1] Implement `W/service/measures/share_counts.py` (single class for now: the `shares_outstanding` fact latest filed on or before t, adjusted by factor) and `W/service/measures/company_measures.py` (market cap and EV with statuses) to pass T029 · skill: python-backend-developer
-- [ ] T043 [US1] Create the repositories in `W/repository/measures/`:
+- [x] T040 [US1] Implement `W/service/prices/backfill_loader.py`: listings with `history_loaded_at IS NULL`, active companies first by `company_market_latest.market_cap` (else `public_float`) descending; `eod` from `history_start`, `splits`, `div` (3 calls); one transaction per listing; set `history_loaded_at`. On a first run with empty `trading_days`, load the calendar from the reference symbol first · skill: python-backend-developer
+- [x] T041 [US1] Implement `W/service/measures/listing_measures.py` (pure: a monotonic deque for the rolling max on split-adjusted closes, the 63-day median ADTV, `Decimal` throughout) to pass T026 · skill: python-backend-developer
+- [x] T042 [US1] Implement `W/service/measures/share_counts.py` (single class for now: the `shares_outstanding` fact latest filed on or before t, adjusted by factor) and `W/service/measures/company_measures.py` (market cap and EV with statuses) to pass T029 · skill: python-backend-developer
+- [x] T043 [US1] Create the repositories in `W/repository/measures/`:
   - `listing_market_measures`: insert only, ON CONFLICT DO NOTHING;
   - `company_market_measures`: insert only;
   - `company_market_latest`: upsert;
   - input readers for facts (`shares_outstanding`, `total_debt`, `cash`, as of a date) and the company scorecard
 
   · skill: python-backend-developer
-- [ ] T044 [US1] Implement `W/service/prices/prices_job.py` following worker-cli.md "prices-daily steps" 1–6 and 8 (coverage is added in US5):
+- [x] T044 [US1] Implement `W/service/prices/prices_job.py` following worker-cli.md "prices-daily steps" 1–6 and 8 (coverage is added in US5):
   - budget from `/api/user`; calendar; daily bulk first; then backfill; then listing measures (all dates after a backfill, new dates otherwise) and company measures for every trading day with a listing measure but no company measure yet, **skipping** companies that need per-class counts while `companies.class_facts_loaded_at` is null (analysis I1); upsert latest;
   - `BudgetReached` ends cleanly with `outcome_detail = BUDGET_REACHED`, `NoProviderKey` with `NO_PROVIDER_KEY`;
   - summary log `prices_daily_summary` (bars fetched, rejected, written, corrected, listings backfilled, calls)
 
   · skill: python-backend-developer
-- [ ] T045 [US1] Register `prices-daily` in `W/runner/registry.py`. Extend `W-T/integration/test_table_access.py`: `prices-daily` writes only `trading_days`, `price_bars`, `price_bar_revisions`, `corporate_actions`, `listing_market_measures`, `company_market_measures`, `company_market_latest`, `price_coverage`, `listings.history_loaded_at` and `job_runs`, and `price_bars` is updated only via `replace_with_revision`. T030–T034 now pass · skill: python-backend-developer
+- [x] T045 [US1] Register `prices-daily` in `W/runner/registry.py`. Extend `W-T/integration/test_table_access.py`: `prices-daily` writes only `trading_days`, `price_bars`, `price_bar_revisions`, `corporate_actions`, `listing_market_measures`, `company_market_measures`, `company_market_latest`, `price_coverage`, `listings.history_loaded_at` and `job_runs`, and `price_bars` is updated only via `replace_with_revision`. T030–T034 now pass · skill: python-backend-developer
 
 ### Backend for User Story 1
 

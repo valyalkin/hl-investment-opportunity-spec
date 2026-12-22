@@ -193,7 +193,8 @@ EODHD coverage check on the operator's plan (task T001; report
 - **Decision**: For each listing and each trading day *t* with a valid bar, the worker stores:
   - `close` (as traded);
   - `high_52w` = max of split-adjusted closes (basis *t*) over trading days in
-    `(t − 364 calendar days, t]`, and its date;
+    `[t − 364 calendar days, t]` (a close exactly 52 weeks back is inside, 365 days back is
+    not, rule-files.md "day 364 vs 365"), and its date (the latest, on a tie);
   - `drawdown` = close ÷ high_52w − 1, rounded to 6 decimals (stored `numeric(9,6)`);
   - `high_window_kind` = `FULL` or `SINCE_LISTING`. It is `SINCE_LISTING` when the listing's first
     bar is after `history_start` and less than 364 days before *t*. Measures are not stored for
