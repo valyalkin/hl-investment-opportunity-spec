@@ -98,7 +98,22 @@ Known limits:
   debt by design, so general leverage thresholds would mark them all risky; 004 decides whether
   they get their own thresholds or scorecard type.
 
-## 6. How the facts combine into the decision
+## 6. Market measures — what the stock market says, every trading day
+
+*Added in 003. These are computed daily from prices (EODHD), not loaded from filings. A fall in
+price says nothing about value on its own: drawdown shows where to look, valuation (007) decides.*
+
+| Key | Measure | In plain words | What it feeds |
+|---|---|---|---|
+| `latest_close` | Latest close | The last closing price of the primary share class, as traded, with its date. On a past "as known on" date, the close of the last trading day up to that date | Market capitalisation; drawdown; the price in every valuation multiple (007) |
+| `high_52w` | 52-week high | The highest close in the last 52 weeks (364 calendar days), adjusted for splits so a split never looks like a fall. For a company listed less than a year, the highest close since listing, marked "since listing" | Drawdown |
+| `drawdown` | Drawdown from the 52-week high | Shows how far the price fell from a recent peak, not whether the stock is cheap: latest close ÷ 52-week high − 1, so −35% means 35% below the high. A stock far below a bubble peak can still be expensive; whether it is cheap is the valuation's question (007). Spin-offs and special dividends are not adjusted for and can overstate the fall | Where to look in the opportunity scan (006): a fall of 20–25% or more marks a candidate for a closer look, never a reason to buy on its own |
+| `market_cap` | Market capitalisation | What the stock market values all the company's shares at: each class's shares outstanding (from the latest filing) × its close, added up across every class, including unlisted ones valued through the classes they convert into. Marked "partial" when a class could not be counted | Universe size rule from 003 (admit at US$2B, drop after 12 months below US$1B); enterprise value; valuation multiples (007); Altman Z (004) |
+| `enterprise_value` | Enterprise value | What buying the whole business would cost: market capitalisation + total debt − cash, using the latest annual figures filed by the price date. Excludes operating leases, preferred equity and minority interests. Not meaningful for banks and insurers, whose debt and cash are part of how they operate | EV / EBIT and EV / FCF multiples in the valuation model (007) |
+| `adtv` | Typical daily traded value | How much of the stock trades on a typical day: the median of close × volume over the last 63 trading days (about 3 months), in USD. A median, so a single huge day (an index rebalance, a block trade) does not inflate it. Shown once at least 21 trading days exist | Universe liquidity rule from 003 (admit at US$10M, drop after 3 months below); which share class is primary (the most traded) |
+| `split_adjustment` | Split adjustment | Past prices and share counts put on today's share basis: each split (e.g. 4-for-1) divides earlier prices and multiplies earlier share counts by its ratio. Stored values stay as traded or as filed; the adjustment is applied on display, and "As traded" shows the original numbers | Charts, the 52-week high and drawdown; share count trends (004) and per-share values |
+
+## 7. How the facts combine into the decision
 
 | Question the system asks | Built from | Feature |
 |---|---|---|
@@ -114,7 +129,7 @@ One wrongly mapped fact (for example debt missing because a company uses an unus
 company's quality score, its survival check and its value at once. That is why 002 stores every fact
 with its source tag and filing, and shows gaps instead of guessing.
 
-## 7. In the app
+## 8. In the app
 
 Feature 002 adds a **Metrics guide** page built from this document:
 

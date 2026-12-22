@@ -44,5 +44,6 @@ Sources: [approach.md](approach.md) (pipeline steps), [strategy-improvements.md]
 
 ## Before starting 003
 
-- Finish the Phase 0 EODHD coverage check (`../hl-investmetment-advice/phase0`) and save its
-  report in [`reports/`](reports/).
+- ~~Finish the Phase 0 EODHD coverage check (`../hl-investmetment-advice/phase0`) and save its
+  report in [`reports/`](reports/).~~ Done 2026-12-21:
+  [`eodhd-coverage-2026-12-21.md`](reports/eodhd-coverage-2026-12-21.md).
