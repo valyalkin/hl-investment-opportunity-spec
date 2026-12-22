@@ -300,15 +300,15 @@ sorts by drawdown.
 
 ### Backend for User Story 1
 
-- [ ] T046 [P] [US1] Golden test in `BE-T/service/SplitBasisServiceTest.kt`, the same cases as T025 (exact `BigDecimal` with `MathContext.DECIMAL128`; the adjusted price rounded to 6 decimals half-even) · skill: backend-developer
-- [ ] T047 [P] [US1] IT in `BE-T/controller/MarketControllerIT.kt` (seeded with `MarketFixtures`):
+- [x] T046 [P] [US1] Golden test in `BE-T/service/SplitBasisServiceTest.kt`, the same cases as T025 (exact `BigDecimal` with `MathContext.DECIMAL128`; the adjusted price rounded to 6 decimals half-even) · skill: backend-developer
+- [x] T047 [P] [US1] IT in `BE-T/controller/MarketControllerIT.kt` (seeded with `MarketFixtures`):
   - `GET /api/v1/companies/{id}/market-measures`: today vs `asOf=2020-03-23` (returns the stored row for the latest trading day ≤ asOf, with the trading-date `note` when past); per-listing rows primary first, each with `rulesVersion` (Constitution IX: computed values carry as-of date and rule version);
   - `stale` true when the last valid bar is > 3 trading days old;
   - `marketCapPartial` with `missingClasses`; EV for each status;
   - `asOf` in the future → 422 `AsOfInFuture`; unknown company → 404; unauthenticated → 401
 
   · skill: backend-developer
-- [ ] T048 [P] [US1] IT in `BE-T/controller/PriceSeriesIT.kt`: `GET /api/v1/listings/{id}/prices`:
+- [x] T048 [P] [US1] IT in `BE-T/controller/PriceSeriesIT.kt`: `GET /api/v1/listings/{id}/prices`:
   - `range` 1Y/5Y/10Y/MAX bounds;
   - `basis=ADJUSTED` puts pre-split closes on the asOf basis (AAPL 2020-08-28 ÷ 4), and `AS_TRADED` leaves them unchanged;
   - a split after `asOf` is not applied; failed bars are excluded and counted in `excludedBars`;
@@ -316,25 +316,25 @@ sorts by drawdown.
   - unknown listing → 404 `listing-not-found`
 
   · skill: backend-developer
-- [ ] T049 [P] [US1] IT in `BE-T/controller/CompanyListSortIT.kt`: the default order is `name,asc` (never drawdown); `drawdown,asc|desc`, `marketCap,*` and `enterpriseValue,*` sort correctly with null values last; every item has `market` (null when no latest row); a page of 50 answers in < 300 ms with 1,500 seeded companies · skill: backend-developer
-- [ ] T050 [US1] Implement `BE/service/SplitBasisService.kt` (pure: factor from stored splits; adjusts prices and share counts) to pass T046 · skill: backend-developer
-- [ ] T051 [US1] Create `BE/repository/MarketMeasureRepository.kt` (native SQL: the company and listing rows at the latest `trade_date ≤ asOf`; latest rows for a page of companies), `BE/repository/PriceBarRepository.kt` (valid bars by listing and range) and `BE/repository/CorporateActionRepository.kt` (splits ≤ date) · skill: backend-developer
-- [ ] T052 [US1] Implement `BE/service/MarketService.kt` (snapshot as of a date, staleness against `trading_days`) and `BE/service/PriceSeriesService.kt` (range, basis, excluded count) · skill: backend-developer
-- [ ] T053 [US1] Create the DTOs `BE/dto/MarketResponses.kt` (`MarketSnapshot`, `CompanyMarketMeasures`, `ListingMeasures`, `EnterpriseValue`, `PriceSeries`, `PricePoint`, `SplitEvent`; Money as decimal strings, ratios as decimal strings) and `BE/controller/MarketController.kt` with both endpoints, documented with the examples from contracts/openapi.yaml. T047 and T048 pass · skill: backend-developer
-- [ ] T054 [US1] Extend `BE/service/CompanyService.kt`, `BE/repository/CompanyRepository.kt`, `BE/dto/CompanySummaryResponse.kt` and `BE/dto/CompanyMappings.kt`: join `company_market_latest`; add `market` to `CompanySummary`; add the new `sort` values with `NULLS LAST`; keep the default `name,asc`. T049 passes · skill: backend-developer
-- [ ] T055 [US1] Re-export `hl-invest-backend/contracts/api.yaml` via `OpenApiExportIT`. Check that it is additive against 002's export (`info.version 1.2.0`; no removed path, field or enum value) and matches `specs/003-prices-fx/contracts/openapi.yaml` · skill: backend-developer
+- [x] T049 [P] [US1] IT in `BE-T/controller/CompanyListSortIT.kt`: the default order is `name,asc` (never drawdown); `drawdown,asc|desc`, `marketCap,*` and `enterpriseValue,*` sort correctly with null values last; every item has `market` (null when no latest row); a page of 50 answers in < 300 ms with 1,500 seeded companies · skill: backend-developer
+- [x] T050 [US1] Implement `BE/service/SplitBasisService.kt` (pure: factor from stored splits; adjusts prices and share counts) to pass T046 · skill: backend-developer
+- [x] T051 [US1] Create `BE/repository/MarketMeasureRepository.kt` (native SQL: the company and listing rows at the latest `trade_date ≤ asOf`; latest rows for a page of companies), `BE/repository/PriceBarRepository.kt` (valid bars by listing and range) and `BE/repository/CorporateActionRepository.kt` (splits ≤ date) · skill: backend-developer
+- [x] T052 [US1] Implement `BE/service/MarketService.kt` (snapshot as of a date, staleness against `trading_days`) and `BE/service/PriceSeriesService.kt` (range, basis, excluded count) · skill: backend-developer
+- [x] T053 [US1] Create the DTOs `BE/dto/MarketResponses.kt` (`MarketSnapshot`, `CompanyMarketMeasures`, `ListingMeasures`, `EnterpriseValue`, `PriceSeries`, `PricePoint`, `SplitEvent`; Money as decimal strings, ratios as decimal strings) and `BE/controller/MarketController.kt` with both endpoints, documented with the examples from contracts/openapi.yaml. T047 and T048 pass · skill: backend-developer
+- [x] T054 [US1] Extend `BE/service/CompanyService.kt`, `BE/repository/CompanyRepository.kt`, `BE/dto/CompanySummaryResponse.kt` and `BE/dto/CompanyMappings.kt`: join `company_market_latest`; add `market` to `CompanySummary`; add the new `sort` values with `NULLS LAST`; keep the default `name,asc`. T049 passes · skill: backend-developer
+- [x] T055 [US1] Re-export `hl-invest-backend/contracts/api.yaml` via `OpenApiExportIT`. Check that it is additive against 002's export (`info.version 1.2.0`; no removed path, field or enum value) and matches `specs/003-prices-fx/contracts/openapi.yaml` · skill: backend-developer
 
 ### Frontend for User Story 1
 
-- [ ] T056 [US1] Copy `hl-invest-backend/contracts/api.yaml` to `FE/contracts/api.yaml` and run `pnpm generate:api`. Add `getCompanyMarketMeasures(id, asOf?)` and `getListingPrices(listingId, range, basis, asOf?)` to `FE/app/lib/data.ts`, with tests in `FE/app/lib/data.test.ts` · skill: frontend-developer
-- [ ] T057 [P] [US1] Add `formatRatioPercent` (`−32.1%` with a real minus sign, 1 decimal) and `formatPrice` (2 decimals, 4 under 1.00) to `FE/app/lib/format.ts`, reusing its compact money format. Tests in `FE/app/lib/format.test.ts` · skill: frontend-developer
-- [ ] T058 [P] [US1] Create `FE/app/ui/market/drawdown.tsx`, `FE/app/ui/market/market-cap.tsx` and `FE/app/ui/market/enterprise-value.tsx`, with tests next to each file:
+- [x] T056 [US1] Copy `hl-invest-backend/contracts/api.yaml` to `FE/contracts/api.yaml` and run `pnpm generate:api`. Add `getCompanyMarketMeasures(id, asOf?)` and `getListingPrices(listingId, range, basis, asOf?)` to `FE/app/lib/data.ts`, with tests in `FE/app/lib/data.test.ts` · skill: frontend-developer
+- [x] T057 [P] [US1] Add `formatRatioPercent` (`−32.1%` with a real minus sign, 1 decimal) and `formatPrice` (2 decimals, 4 under 1.00) to `FE/app/lib/format.ts`, reusing its compact money format. Tests in `FE/app/lib/format.test.ts` · skill: frontend-developer
+- [x] T058 [P] [US1] Create `FE/app/ui/market/drawdown.tsx`, `FE/app/ui/market/market-cap.tsx` and `FE/app/ui/market/enterprise-value.tsx`, with tests next to each file:
   - **drawdown**: percentage, formula tooltip on hover and focus, and the fixed text "A fall in price says nothing about value on its own";
   - **market cap**: input tooltip with the share-count date, and "partial: unlisted class not counted";
   - **enterprise value**: the value with debt, cash and fiscal years; "n/m (bank)" / "n/m (insurer)"; "—" with the reason when unavailable; and the exclusions note
 
   · skill: frontend-developer
-- [ ] T059 [US1] Create `FE/app/ui/market/price-chart.tsx`, a server component rendering inline SVG (R-218, web-routes.md):
+- [x] T059 [US1] Create `FE/app/ui/market/price-chart.tsx`, a server component rendering inline SVG (R-218, web-routes.md):
   - a close polyline, the dashed 52-week high, split markers with the text "N:M split", and Y ticks;
   - range and basis links that keep the other query params;
   - a caption for `AS_TRADED`;
@@ -342,7 +342,7 @@ sorts by drawdown.
   - empty states "Price history loading", "Not covered by the price provider" and "Market data unavailable"
 
   Also create `FE/app/ui/market/price-chart-hover.tsx`, a client island for the pointer read-out and arrow keys. Tests next to each file, including jsx-a11y lint · skill: frontend-developer
-- [ ] T060 [US1] Create `FE/app/ui/market/price-section.tsx`, showing:
+- [x] T060 [US1] Create `FE/app/ui/market/price-section.tsx`, showing:
   - close and date; 52-week high and date, or "high since listing (N weeks)";
   - drawdown, market cap, EV and ADTV;
   - a stale badge with the last price date;
@@ -351,7 +351,7 @@ sorts by drawdown.
   - when `asOf` is past, the note "Prices by trading date; may include later provider corrections"
 
   Wire it into `FE/app/(protected)/companies/[companyId]/page.tsx`, driven by the existing `?asOf=`, `?range=` and `?basis=`, with `<NotAdviceNotice>` kept. Update `FE/app/(protected)/companies/[companyId]/company-page.test.tsx` · skill: frontend-developer
-- [ ] T061 [US1] Extend `FE/app/ui/companies/companies-table.tsx`, `FE/app/ui/companies/company-filters.tsx` and `FE/app/lib/company-query.ts`:
+- [x] T061 [US1] Extend `FE/app/ui/companies/companies-table.tsx`, `FE/app/ui/companies/company-filters.tsx` and `FE/app/lib/company-query.ts`:
   - columns for latest close with date, drawdown, market cap, EV and ADTV;
   - sort options for drawdown, market cap and EV, with the **default still name**;
   - companies without market data shown last with a marker;
