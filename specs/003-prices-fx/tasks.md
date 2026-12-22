@@ -381,7 +381,7 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T063 [P] [US2] Test in `W-T/unit/model/rules/test_universe_rules.py`, extended for the 2.0.0 shape (rule-files.md):
+- [x] T063 [P] [US2] Test in `W-T/unit/model/rules/test_universe_rules.py`, extended for the 2.0.0 shape (rule-files.md):
   - `size.admission_usd` ≥ `size.market_cap.retain_usd`;
   - `retain_period_months` and `liquidity.retain_period_months` are positive;
   - `primary_switch_margin` is in [0, 1);
@@ -389,7 +389,7 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - 1.2.0's other fields are unchanged
 
   · skill: python-backend-developer
-- [ ] T064 [P] [US2] Golden test in `W-T/unit/service/universe/test_market_size.py` (R-214):
+- [x] T064 [P] [US2] Golden test in `W-T/unit/service/universe/test_market_size.py` (R-214):
   - a market-cap measure within 5 trading days → `MARKET_CAP`, otherwise `PUBLIC_FLOAT` with 002's rule;
   - US$2B admits;
   - below US$1B for 11 months → kept with `size_below_since`, and 12 months → `DROPPED`/`BELOW_SIZE_THRESHOLD`;
@@ -397,8 +397,8 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - on the first 2.0.0 run, a company below US$1B is only `KEPT_BELOW_SIZE` (the period counts runs, so nothing can drop before 12 months)
 
   · skill: python-backend-developer
-- [ ] T065 [P] [US2] Golden test in `W-T/unit/service/universe/test_liquidity.py`: ADTV ≥ US$10M admits; below for < 3 months → kept with `liquidity_below_since`, and ≥ 3 months → `BELOW_LIQUIDITY_THRESHOLD`; not applied with < 21 bars; the most-traded listing's ADTV is used · skill: python-backend-developer
-- [ ] T066 [P] [US2] Unit test in `W-T/unit/service/universe/test_listing_classes.py` (R-205):
+- [x] T065 [P] [US2] Golden test in `W-T/unit/service/universe/test_liquidity.py`: ADTV ≥ US$10M admits; below for < 3 months → kept with `liquidity_below_since`, and ≥ 3 months → `BELOW_LIQUIDITY_THRESHOLD`; not applied with < 21 bars; the most-traded listing's ADTV is used · skill: python-backend-developer
+- [x] T066 [P] [US2] Unit test in `W-T/unit/service/universe/test_listing_classes.py` (R-205):
   - SEC rows × symbol-list `Type` → listings for GOOGL and GOOG, BRK-A and BRK-B, FOX and FOXA, NWS and NWSA;
   - JPM-PC, AMJB, VYLD, GOOGM and GOOGN are never listings;
   - a common ticker missing from EODHD is not added;
@@ -409,16 +409,16 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - a ticker change (FB → META fixture) moves `provider_symbol` to `META.US` in the same run and keeps all bars on the listing; if the symbol list lacks the new ticker, the old symbol stays and a `SYMBOL_PENDING` coverage issue is listed; the old ticker missing is not treated as a delisting (analysis G2);
 
   · skill: python-backend-developer
-- [ ] T067 [P] [US2] Golden test in `W-T/unit/service/universe/test_primary_rule.py`: `multi_class_close` at +8% → no switch, and at +12% → switch with a `PRIMARY_CHANGED` row carrying both ADTVs; no ADTV → `SEC_FIRST_LISTED`; one listing → `ONLY_LISTING` · skill: python-backend-developer
+- [x] T067 [P] [US2] Golden test in `W-T/unit/service/universe/test_primary_rule.py`: `multi_class_close` at +8% → no switch, and at +12% → switch with a `PRIMARY_CHANGED` row carrying both ADTVs; no ADTV → `SEC_FIRST_LISTED`; one listing → `ONLY_LISTING` · skill: python-backend-developer
 - [ ] T068 [P] [US2] Unit test in `W-T/unit/service/fundamentals/test_xbrl_instance.py` on recorded instance fixtures (Alphabet's latest 10-K, Berkshire's latest 10-K): streaming extraction of `dei:EntityCommonStockSharesOutstanding`, `dei:TradingSymbol` and `dei:SecurityExchangeName` per `us-gaap:StatementClassOfStockAxis` member, with context dates; peak memory under 100 MB on a 30 MB synthetic instance (`tracemalloc`) · skill: python-backend-developer
-- [ ] T069 [P] [US2] Golden test in `W-T/unit/service/measures/test_company_measures.py`, extended for multi-class:
+- [x] T069 [P] [US2] Golden test in `W-T/unit/service/measures/test_company_measures.py`, extended for multi-class:
   - GOOGL + GOOG + unlisted class B via `class_conversions` (ratio 1, GOOGL close);
   - BRK-A + BRK-B, each at its own close;
   - an unlisted class without a rule → `market_cap_partial` with that member in `missing_classes`;
   - a pre-2019 multi-class company without per-class counts → partial
 
   · skill: python-backend-developer
-- [ ] T070 [US2] Integration test `W-T/integration/test_universe_2_0.py` on fixtures:
+- [x] T070 [US2] Integration test `W-T/integration/test_universe_2_0.py` on fixtures:
   - `universe-refresh` after `prices-daily` → `rule_set_version = universe-rules@2.0.0`; listings and primaries as in T066/T067;
   - the thin fixture → a `NOT_ADMITTED`/`LIQUIDITY` change row with measured value and threshold, and **no** `companies` row;
   - a company below US$1B → `KEPT_BELOW_SIZE` with `below_since`;
@@ -430,17 +430,18 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
 
 ### Worker implementation for User Story 2
 
-- [ ] T072 [US2] Update `W/model/rules/universe_rules.py` and `hl-invest-worker/rules/universe-rules.yaml` to **2.0.0** exactly as rule-files.md, with `listings.security_types` as confirmed in T001, and update `rules/VERSIONS.lock`. T063 passes · skill: python-backend-developer
+- [x] T072 [US2] Update `W/model/rules/universe_rules.py` and `hl-invest-worker/rules/universe-rules.yaml` to **2.0.0** exactly as rule-files.md, with `listings.security_types` as confirmed in T001, and update `rules/VERSIONS.lock`. T063 passes · skill: python-backend-developer
 - [ ] T073 [US2] Add `shares_outstanding_frames(quarters)` to `W/client/edgar/edgar_client.py` (SEC frames for `dei/EntityCommonStockSharesOutstanding/shares/CY<yyyy>Q<n>I`, as for float). Record its fixtures with `make record-edgar` (operator, as in T023; a `SEC_USER_AGENT` in the shell) · skill: python-backend-developer
-- [ ] T074 [P] [US2] Implement `W/service/universe/listing_classes.py` and `W/service/universe/primary_rule.py` (pure) to pass T066 and T067 · skill: python-backend-developer
-- [ ] T075 [P] [US2] Implement `W/service/universe/market_size.py` and `W/service/universe/liquidity.py` (pure) to pass T064 and T065 · skill: python-backend-developer
-- [ ] T076 [US2] Implement `W/service/universe/review_list.py` and `W/repository/universe_change/` (insert only). Extend `W/repository/company/` and `W/repository/listing/` for the new columns and `listing_primary_changes` · skill: python-backend-developer
-- [ ] T077 [US2] Extend `W/service/universe/universe_job.py` per worker-cli.md "universe-refresh changes":
+- [x] T074 [P] [US2] Implement `W/service/universe/listing_classes.py` and `W/service/universe/primary_rule.py` (pure) to pass T066 and T067 · skill: python-backend-developer
+- [x] T075 [P] [US2] Implement `W/service/universe/market_size.py` and `W/service/universe/liquidity.py` (pure) to pass T064 and T065 · skill: python-backend-developer
+- [x] T076 [US2] Implement `W/service/universe/review_list.py` and `W/repository/universe_change/` (insert only). Extend `W/repository/company/` and `W/repository/listing/` for the new columns and `listing_primary_changes` · skill: python-backend-developer
+- [x] T077 [US2] Extend `W/service/universe/universe_job.py` per worker-cli.md "universe-refresh changes":
   - symbol list (1 call), shares frames, one bulk day (100 calls), candidates = estimate ≥ admission ∪ float ≥ admission ∪ active;
   - candidate `eod` for 90 days (1 call each) for ADTV;
   - per company, in one transaction: size, liquidity, listings, primary and change rows;
   - ticker changes move `provider_symbol` (R-205, analysis G2); delistings by R-205 (both sources missing), with prices for delisted listings no longer selected by `prices-daily`;
   - a 300-call reserve; `NoProviderKey` or `BudgetReached` → 002 rules for the remainder, with `outcome_detail`
+  - as built: once the symbol list is in, `BudgetReached` stops only further calls. Listings, the primary rule and size on stored market caps still apply (they cost no calls), and an unmeasured newcomer gets no liquidity rule, as in 002
 
   T070 passes · skill: python-backend-developer
 - [ ] T078 [US2] Create `W/client/edgar/archive_client.py` (filing `index.json`, then the instance document: `*_htm.xml` for inline XBRL, else the `.xml` instance; same limiter and User-Agent; replay fixtures under `tests/fixtures/edgar/instances/`) and `W/service/fundamentals/xbrl_instance.py` (`iterparse` with `elem.clear()`; cover-page class facts). T068 passes · skill: python-backend-developer
@@ -450,9 +451,9 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - add `class_facts` to `W/model/rules/fact_rules.py` and `rules/fact-rules.yaml` (1.3.0 starts here; lock updated)
 
   T071 passes · skill: python-backend-developer
-- [ ] T080 [US2] Extend `W/service/measures/share_counts.py` (multi-class from `class_share_counts`, the latest filed on or before t, split-adjusted per class) and `W/service/measures/company_measures.py` (Σ class shares × class close; conversions; partial). T069 passes · skill: python-backend-developer
+- [x] T080 [US2] Extend `W/service/measures/share_counts.py` (multi-class from `class_share_counts`, the latest filed on or before t, split-adjusted per class) and `W/service/measures/company_measures.py` (Σ class shares × class close; conversions; partial). T069 passes · skill: python-backend-developer
 - [ ] T081 [US2] Operator-assisted: read Visa's latest 10-K "as-converted" table for the class B-1 and C conversion rates (and B-2 if present), with their effective dates. Add them to `class_conversions` in `rules/market-rules.yaml` with `source` quoting the filing, bump to 1.1.0 and update the lock. Show the user the numbers and the filing link before committing · skill: python-backend-developer
-- [ ] T082 [US2] Extend `W-T/integration/test_table_access.py`: `universe-refresh` also writes `listing_primary_changes` and `universe_run_changes`, and `fundamentals-refresh` also writes `class_share_counts`. Run all US2 tests · skill: python-backend-developer
+- [x] T082 [US2] Extend `W-T/integration/test_table_access.py`: `universe-refresh` also writes `listing_primary_changes` and `universe_run_changes`, and `fundamentals-refresh` also writes `class_share_counts`. Run all US2 tests · skill: python-backend-developer
 
 ### Backend for User Story 2
 
