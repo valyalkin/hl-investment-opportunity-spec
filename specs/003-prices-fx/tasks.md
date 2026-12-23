@@ -556,37 +556,48 @@ values with rate, source and date; facts, drawdown and charts stay native.
 rate for the stated date; the facts table, drawdown and chart are unchanged; back to USD removes
 the conversions.
 
-- [ ] T095 [P] [US4] Golden test in `BE-T/service/FxConversionServiceTest.kt` (rule-files.md FX row):
+- [x] T095 [P] [US4] Golden test in `BE-T/service/FxConversionServiceTest.kt` (rule-files.md FX row):
   - USD→CAD = EUR→CAD ÷ EUR→USD on the same ECB date, rate rounded to 6 decimals;
   - a Saturday price date uses Friday's rates; a rate more than 5 days older than the amount's date → `NO_RATE_WITHIN_THRESHOLD`;
   - base == native → no conversion;
   - amounts rounded half-even to 2 decimals (4 for prices under 1.00)
 
   · skill: backend-developer
-- [ ] T096 [P] [US4] IT in `BE-T/controller/UserSettingsIT.kt`:
+- [x] T096 [P] [US4] IT in `BE-T/controller/UserSettingsIT.kt`:
   - `PATCH /api/v1/users/me {"baseCurrency":"CAD"}` → 200 with the profile, persisted;
   - `"EUR"` → 422 `unsupported-base-currency`; an empty body → 400; unauthenticated → 401;
   - no user row yet → 404;
   - only the caller's row changes (two subjects)
 
   · skill: backend-developer
-- [ ] T097 [P] [US4] Worker tests:
+- [x] T097 [P] [US4] Worker tests:
   - `W-T/unit/client/frankfurter/test_payloads.py` and `W-T/unit/client/frankfurter/test_frankfurter_client.py` (replay transport; a time-series response → rows of `(EUR, quote, date, Decimal rate)`);
   - integration `W-T/integration/test_fx_run.py`: the first run loads from `history_start`; the second inserts 0 rows (SC-008); a changed published value logs `fx_rate_changed` and is not written; Frankfurter 5xx → `FAILED`, exit 1
 
   · skill: python-backend-developer
-- [ ] T098 [US4] Create `W/client/frankfurter/payloads.py`, `W/client/frankfurter/frankfurter_client.py` (`GET /v1/{from}..{to}?base=EUR&symbols=…`; replay transport) and `hl-invest-worker/scripts/record_frankfurter.py`. Record the fixtures (no key needed; the operator runs it) · skill: python-backend-developer
-- [ ] T099 [US4] Implement `W/service/fx/fx_job.py` and `W/repository/fx/` (insert only, ON CONFLICT DO NOTHING). Register `fx-daily` in `W/runner/registry.py`, and extend `test_table_access.py` (`fx-daily` writes only `fx_rates` and `job_runs`). T097 passes · skill: python-backend-developer
-- [ ] T100 [US4] Add `PATCH /api/v1/users/me` to `BE/controller/UserController.kt`, `BE/service/UserService.kt` and `BE/repository/UserRepository.kt` (update `base_currency` by `auth0_subject` only), with a `UserSettingsPatch` DTO validated at the boundary (enum `USD`, `CAD`; errors with JSON Pointer). T096 passes · skill: backend-developer
-- [ ] T101 [US4] Create `BE/repository/FxRateRepository.kt` and `BE/service/FxConversionService.kt` (pure plus a rate lookup). Add `closeConverted`, `marketCapConverted`, `adtvConverted` and `EnterpriseValue.converted` to the list and market-measures responses, using the caller's `base_currency` (resolved once per request from the token). Never convert in the facts or prices endpoints. Re-export `api.yaml`. T095 passes, and MarketControllerIT and CompanyListSortIT gain the CAD cases · skill: backend-developer
-- [ ] T102 [US4] Run `pnpm generate:api`, then create the Settings page:
+- [x] T098 [US4] Create `W/client/frankfurter/payloads.py`, `W/client/frankfurter/frankfurter_client.py` (`GET /v1/{from}..{to}?base=EUR&symbols=…`; replay transport) and `hl-invest-worker/scripts/record_frankfurter.py`. Record the fixtures (no key needed; the operator runs it) · skill: python-backend-developer
+- [x] T099 [US4] Implement `W/service/fx/fx_job.py` and `W/repository/fx/` (insert only, ON CONFLICT DO NOTHING). Register `fx-daily` in `W/runner/registry.py`, and extend `test_table_access.py` (`fx-daily` writes only `fx_rates` and `job_runs`). T097 passes · skill: python-backend-developer
+- [x] T100 [US4] Add `PATCH /api/v1/users/me` to `BE/controller/UserController.kt`, `BE/service/UserService.kt` and `BE/repository/UserRepository.kt` (update `base_currency` by `auth0_subject` only), with a `UserSettingsPatch` DTO validated at the boundary (enum `USD`, `CAD`; errors with JSON Pointer). T096 passes · skill: backend-developer
+- [x] T101 [US4] Create `BE/repository/FxRateRepository.kt` and `BE/service/FxConversionService.kt` (pure plus a rate lookup). Add `closeConverted`, `marketCapConverted`, `adtvConverted` and `EnterpriseValue.converted` to the list and market-measures responses, using the caller's `base_currency` (resolved once per request from the token). Never convert in the facts or prices endpoints. Re-export `api.yaml`. T095 passes, and MarketControllerIT and CompanyListSortIT gain the CAD cases · skill: backend-developer
+- [x] T102 [US4] Run `pnpm generate:api`, then create the Settings page:
   - `FE/app/(protected)/settings/page.tsx`, `FE/app/(protected)/settings/actions.ts` (server action → `PATCH /api/v1/users/me`, then `revalidatePath('/', 'layout')`) and `FE/app/ui/settings/base-currency-form.tsx` (a radio group with a labelled fieldset);
   - add **Settings** to `FE/app/ui/nav-links.tsx`; add `/settings` to `FE/app/robots.ts` disallow; page metadata `Settings · HL Invest`, noindex;
   - tests next to each file, and update `FE/app/seo.test.ts`
 
   · skill: frontend-developer
-- [ ] T103 [US4] Create `FE/app/ui/market/converted-amount.tsx`: "CAD 5.02 T" under the native amount, with the tooltip "@ 1.372370 on 2026-12-17 (ECB)", or "CAD n/a: no rate within 5 days". Use it in `price-section.tsx`, `market-cap.tsx`, `enterprise-value.tsx` and `companies-table.tsx`. Tests next to each file · skill: frontend-developer
+- [x] T103 [US4] Create `FE/app/ui/market/converted-amount.tsx`: "CAD 5.02 T" under the native amount, with the tooltip "@ 1.372370 on 2026-12-17 (ECB)", or "CAD n/a: no rate within 5 days". Use it in `price-section.tsx`, `market-cap.tsx`, `enterprise-value.tsx` and `companies-table.tsx`. Tests next to each file · skill: frontend-developer
 - [ ] T104 [US4] Playwright `FE/e2e/settings-base-currency.spec.ts`: switch to CAD → the converted amounts appear in the company header and the list, and the facts table and chart are unchanged; switch back → they disappear · skill: frontend-developer
+
+**As built (T095–T103; T104 written, runs with T062)**:
+- The ECB recording (`make record-frankfurter`, one public request, no key) holds 5,115 daily
+  dates. Frankfurter answers a range that starts on a holiday with the previous working day too
+  (2006-12-29 for `2007-01-01..`); the client keeps only dates inside the asked range.
+- `fx-daily` starts the day after the oldest quote's last stored date, so a newly added quote
+  reloads from `history_start`. A differing published value counts as rejected.
+- `ConversionUnavailable` also carries `currency` (additive), so the UI can say "CAD n/a".
+- `ListingMeasures` gained optional `closeConverted` and `adtvConverted`: the company header
+  reads close and traded value from the primary listing's measures.
+- `{}` is a 422 naming `#/baseCurrency`; a missing body is a 400.
 
 **Checkpoint**: Base currency works; SC-007 can be checked.
 
