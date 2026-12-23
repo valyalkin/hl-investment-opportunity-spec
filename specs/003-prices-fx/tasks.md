@@ -410,7 +410,7 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
 
   · skill: python-backend-developer
 - [x] T067 [P] [US2] Golden test in `W-T/unit/service/universe/test_primary_rule.py`: `multi_class_close` at +8% → no switch, and at +12% → switch with a `PRIMARY_CHANGED` row carrying both ADTVs; no ADTV → `SEC_FIRST_LISTED`; one listing → `ONLY_LISTING` · skill: python-backend-developer
-- [ ] T068 [P] [US2] Unit test in `W-T/unit/service/fundamentals/test_xbrl_instance.py` on recorded instance fixtures (Alphabet's latest 10-K, Berkshire's latest 10-K): streaming extraction of `dei:EntityCommonStockSharesOutstanding`, `dei:TradingSymbol` and `dei:SecurityExchangeName` per `us-gaap:StatementClassOfStockAxis` member, with context dates; peak memory under 100 MB on a 30 MB synthetic instance (`tracemalloc`) · skill: python-backend-developer
+- [x] T068 [P] [US2] Unit test in `W-T/unit/service/fundamentals/test_xbrl_instance.py` on recorded instance fixtures (Alphabet's latest 10-K, Berkshire's latest 10-K): streaming extraction of `dei:EntityCommonStockSharesOutstanding`, `dei:TradingSymbol` and `dei:SecurityExchangeName` per `us-gaap:StatementClassOfStockAxis` member, with context dates; peak memory under 100 MB on a 30 MB synthetic instance (`tracemalloc`) · skill: python-backend-developer
 - [x] T069 [P] [US2] Golden test in `W-T/unit/service/measures/test_company_measures.py`, extended for multi-class:
   - GOOGL + GOOG + unlisted class B via `class_conversions` (ratio 1, GOOGL close);
   - BRK-A + BRK-B, each at its own close;
@@ -426,12 +426,12 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - with no EODHD token, the run uses 002's rules and records `NO_PROVIDER_KEY`
 
   · skill: python-backend-developer
-- [ ] T071 [US2] Integration test `W-T/integration/test_class_facts_run.py` (share counts part): `fundamentals-refresh` on the Alphabet and Berkshire fixtures inserts `class_share_counts` per member (ticker for listed classes, null for Alphabet class B) and sets `companies.class_facts_loaded_at`; a second run inserts nothing · skill: python-backend-developer
+- [x] T071 [US2] Integration test `W-T/integration/test_class_facts_run.py` (share counts part): `fundamentals-refresh` on the Alphabet and Berkshire fixtures inserts `class_share_counts` per member (ticker for listed classes, null for Alphabet class B) and sets `companies.class_facts_loaded_at`; a second run inserts nothing · skill: python-backend-developer
 
 ### Worker implementation for User Story 2
 
 - [x] T072 [US2] Update `W/model/rules/universe_rules.py` and `hl-invest-worker/rules/universe-rules.yaml` to **2.0.0** exactly as rule-files.md, with `listings.security_types` as confirmed in T001, and update `rules/VERSIONS.lock`. T063 passes · skill: python-backend-developer
-- [ ] T073 [US2] Add `shares_outstanding_frames(quarters)` to `W/client/edgar/edgar_client.py` (SEC frames for `dei/EntityCommonStockSharesOutstanding/shares/CY<yyyy>Q<n>I`, as for float). Record its fixtures with `make record-edgar` (operator, as in T023; a `SEC_USER_AGENT` in the shell) · skill: python-backend-developer
+- [x] T073 [US2] Add `shares_outstanding_frames(quarters)` to `W/client/edgar/edgar_client.py` (SEC frames for `dei/EntityCommonStockSharesOutstanding/shares/CY<yyyy>Q<n>I`, as for float). Record its fixtures with `make record-edgar` (operator, as in T023; a `SEC_USER_AGENT` in the shell) · skill: python-backend-developer
 - [x] T074 [P] [US2] Implement `W/service/universe/listing_classes.py` and `W/service/universe/primary_rule.py` (pure) to pass T066 and T067 · skill: python-backend-developer
 - [x] T075 [P] [US2] Implement `W/service/universe/market_size.py` and `W/service/universe/liquidity.py` (pure) to pass T064 and T065 · skill: python-backend-developer
 - [x] T076 [US2] Implement `W/service/universe/review_list.py` and `W/repository/universe_change/` (insert only). Extend `W/repository/company/` and `W/repository/listing/` for the new columns and `listing_primary_changes` · skill: python-backend-developer
@@ -444,9 +444,9 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
   - as built: once the symbol list is in, `BudgetReached` stops only further calls. Listings, the primary rule and size on stored market caps still apply (they cost no calls), and an unmeasured newcomer gets no liquidity rule, as in 002
 
   T070 passes · skill: python-backend-developer
-- [ ] T078 [US2] Create `W/client/edgar/archive_client.py` (filing `index.json`, then the instance document: `*_htm.xml` for inline XBRL, else the `.xml` instance; same limiter and User-Agent; replay fixtures under `tests/fixtures/edgar/instances/`) and `W/service/fundamentals/xbrl_instance.py` (`iterparse` with `elem.clear()`; cover-page class facts). T068 passes · skill: python-backend-developer
-- [ ] T079 [US2] Implement `W/service/fundamentals/class_facts.py` (share counts part) and `W/repository/class_share/` (insert only):
-  - selection = companies with more than one common listing, or no non-dimensional shares outstanding; 10-Ks since `class_facts.multi_class_since_year` (fact-rules) not yet read;
+- [x] T078 [US2] Create `W/client/edgar/archive_client.py` (filing `index.json`, then the instance document: `*_htm.xml` for inline XBRL, else the `.xml` instance; same limiter and User-Agent; replay fixtures under `tests/fixtures/edgar/instances/`) and `W/service/fundamentals/xbrl_instance.py` (`iterparse` with `elem.clear()`; cover-page class facts). T068 passes · skill: python-backend-developer
+- [x] T079 [US2] Implement `W/service/fundamentals/class_facts.py` (share counts part) and `W/repository/class_share/` (insert only):
+  - selection = companies with more than one common listing, or no non-dimensional shares outstanding filed since `multi_class_since_year` (Visa's only one is from 2009); 10-Ks since `class_facts.multi_class_since_year` (fact-rules) not yet read;
   - hook it into `W/service/fundamentals/fundamentals_job.py` after a company's facts load, in the same transaction;
   - add `class_facts` to `W/model/rules/fact_rules.py` and `rules/fact-rules.yaml` (1.3.0 starts here; lock updated)
 
@@ -455,22 +455,35 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
 - [ ] T081 [US2] Operator-assisted: read Visa's latest 10-K "as-converted" table for the class B-1 and C conversion rates (and B-2 if present), with their effective dates. Add them to `class_conversions` in `rules/market-rules.yaml` with `source` quoting the filing, bump to 1.1.0 and update the lock. Show the user the numbers and the filing link before committing · skill: python-backend-developer
 - [x] T082 [US2] Extend `W-T/integration/test_table_access.py`: `universe-refresh` also writes `listing_primary_changes` and `universe_run_changes`, and `fundamentals-refresh` also writes `class_share_counts`. Run all US2 tests · skill: python-backend-developer
 
+**As built (T068–T079, on the SEC recording of 2026-12-23)**:
+- The archive client is two methods on `EdgarClient` (`filing_index`, `filing_document`), not a
+  separate `archive_client.py`: same limiter, User-Agent and replay transport.
+- Real cover pages showed two things the plan missed: Berkshire's symbols are `BRK.A`/`BRK.B`
+  (stored as `BRK-A`/`BRK-B`, the listings' form), and listed notes carry a symbol but no shares
+  (dropped). Visa has classes A, B-1, B-2, B-3 and C, so T081 needs four conversion rates.
+
 ### Backend for User Story 2
 
-- [ ] T083 [P] [US2] ITs:
+- [x] T083 [P] [US2] ITs:
   - extend `BE-T/controller/CompanyDetailIT.kt`: Alphabet lists GOOGL (primary, `MOST_TRADED`) and GOOG with `shareClass`, `securityType`, `latestClose`, `adtv` with `adtvAsOf` and `adtvRulesVersion`, `historyStatus` and `primaryHistory` (each entry with `previousSecurity`/`newSecurity` as `{exchange, ticker}` objects, never bare tickers, Constitution IX);
   - extend `BE-T/controller/CompanyControllerIT.kt`: `sizeMeasure`, `liquidityBuffer`, `belowSince`, and inactive `BELOW_LIQUIDITY_THRESHOLD` under `status=INACTIVE`;
   - new `BE-T/controller/UniverseChangeIT.kt`: defaults to the latest succeeded universe run; `kind` filter; paged ≤ 100; never-admitted rows have `companyId` null
 
   · skill: backend-developer
-- [ ] T084 [US2] Extend `BE/model/Company.kt`, `BE/dto/CompanyDetailResponse.kt`, `BE/dto/CompanySummaryResponse.kt`, `BE/dto/CompanyMappings.kt`, `BE/repository/CompanyRepository.kt` and `BE/service/CompanyService.kt` for the new listing and company fields, and add `BELOW_LIQUIDITY_THRESHOLD` to the inactive reason enum · skill: backend-developer
-- [ ] T085 [US2] Create `BE/repository/UniverseChangeRepository.kt`, `BE/service/UniverseChangeService.kt`, `BE/dto/UniverseChangeResponse.kt` and `BE/controller/UniverseChangeController.kt` (`GET /api/v1/universe-changes`). Re-export `contracts/api.yaml` (still additive). T083 passes · skill: backend-developer
+- [x] T084 [US2] Extend `BE/model/Company.kt`, `BE/dto/CompanyDetailResponse.kt`, `BE/dto/CompanySummaryResponse.kt`, `BE/dto/CompanyMappings.kt`, `BE/repository/CompanyRepository.kt` and `BE/service/CompanyService.kt` for the new listing and company fields, and add `BELOW_LIQUIDITY_THRESHOLD` to the inactive reason enum · skill: backend-developer
+- [x] T085 [US2] Create `BE/repository/UniverseChangeRepository.kt`, `BE/service/UniverseChangeService.kt`, `BE/dto/UniverseChangeResponse.kt` and `BE/controller/UniverseChangeController.kt` (`GET /api/v1/universe-changes`). Re-export `contracts/api.yaml` (still additive). T083 passes · skill: backend-developer
 
 ### Frontend for User Story 2
 
-- [ ] T086 [US2] Copy `api.yaml` and run `pnpm generate:api`. Add `listUniverseChanges` to `FE/app/lib/data.ts`. Create `FE/app/ui/market/listings-panel.tsx`, showing every class with ticker, exchange, latest close, ADTV, the primary marker with its reason ("most traded over the last 63 trading days") and the primary history. Use it on the company page. Tests next to the file. Add Playwright `FE/e2e/company-listings.spec.ts` (Constitution VI, analysis G4): Alphabet's page shows GOOGL (primary, "most traded") and GOOG with ticker, exchange, latest close and traded value, and its primary history names each class as exchange + ticker · skill: frontend-developer
-- [ ] T087 [US2] Extend `FE/app/ui/companies/companies-table.tsx` with the "Below size threshold (kept)" and "Below liquidity threshold (kept)" notes and since-dates, and the inactive reason label for `BELOW_LIQUIDITY_THRESHOLD`. Tests next to the file · skill: frontend-developer
-- [ ] T088 [US2] Create `FE/app/ui/data-status/universe-review.tsx`: the latest run's changes grouped by kind with `?changeKind=`, rule, measured value vs threshold and since-date; never-admitted names as plain text; `<NotAdviceNotice>` above it. Add it to `FE/app/(protected)/data-status/page.tsx` with a test. Extend `FE/e2e/data-coverage.spec.ts` (the review list shows the thin fixture as not admitted) · skill: frontend-developer
+- [x] T086 [US2] Copy `api.yaml` and run `pnpm generate:api`. Add `listUniverseChanges` to `FE/app/lib/data.ts`. Create `FE/app/ui/market/listings-panel.tsx`, showing every class with ticker, exchange, latest close, ADTV, the primary marker with its reason ("most traded over the last 63 trading days") and the primary history. Use it on the company page. Tests next to the file. Add Playwright `FE/e2e/company-listings.spec.ts` (Constitution VI, analysis G4): Alphabet's page shows GOOGL (primary, "most traded") and GOOG with ticker, exchange, latest close and traded value, and its primary history names each class as exchange + ticker · skill: frontend-developer
+- [x] T087 [US2] Extend `FE/app/ui/companies/companies-table.tsx` with the "Below size threshold (kept)" and "Below liquidity threshold (kept)" notes and since-dates, and the inactive reason label for `BELOW_LIQUIDITY_THRESHOLD`. Tests next to the file · skill: frontend-developer
+- [x] T088 [US2] Create `FE/app/ui/data-status/universe-review.tsx`: the latest run's changes grouped by kind with `?changeKind=`, rule, measured value vs threshold and since-date; never-admitted names as plain text; `<NotAdviceNotice>` above it. Add it to `FE/app/(protected)/data-status/page.tsx` with a test. Extend `FE/e2e/data-coverage.spec.ts` (the review list shows the thin fixture as not admitted) · skill: frontend-developer
+
+*As built (T086, T088)*: the Playwright specs `company-listings.spec.ts` and the
+`data-coverage.spec.ts` review-list test are written but not yet run against the real stack; they
+run together with T062. The data read is `fetchUniverseChanges` (named like the other `fetch…`
+reads). The kept-below notes sit in the Companies list's Status cell, so the company name stays the
+row's accessible name.
 
 **Checkpoint**: The universe runs on market data with every share class; US1 and US2 together are
 the smallest release that meets the roadmap row's P1 goals.

@@ -255,7 +255,9 @@ EODHD coverage check on the operator's plan (task T001; report
   - `dei:EntityCommonStockSharesOutstanding`, `dei:TradingSymbol` and
     `dei:SecurityExchangeName` per `us-gaap:StatementClassOfStockAxis` member (cover-page
     tagging, filings since 2019) → `class_share_counts` with member, ticker (if listed), shares
-    and as-of date;
+    and as-of date. Members with a symbol but no shares (listed notes, e.g. Berkshire's
+    `BRK30`) are not classes and are dropped. A cover-page symbol is stored in the listings' form
+    (`BRK.A` → `BRK-A`, T071), or a class's close would never be found;
   - for companies in the `per_class_diluted` rule list: weighted-average diluted (or basic, where
     the rule says so) shares for the named class member →
     `financial_facts` row for `diluted_shares` with `is_fallback = false`,
@@ -263,7 +265,8 @@ EODHD coverage check on the operator's plan (task T001; report
     `change_kind = ORIGINAL`.
 - **Which filings** (keeps the download bounded, ~650 instance files once, then ~80 a year):
   every 10-K since 2019 of companies with more than one common listing, or with no non-dimensional
-  shares outstanding in company facts; plus every 10-K of companies in `per_class_diluted`
+  shares outstanding in company facts **filed since 2019** (Visa's only one is on its 2009 cover;
+  found on the recorded fixtures, T071); plus every 10-K of companies in `per_class_diluted`
   (initially Visa CIK 1403161: class A diluted, "class A equivalents"; Berkshire CIK 1067983:
   class A average shares for 2009–2013, "class A equivalents"). Before 2019, multi-class companies
   without per-class cover data get `market_cap_partial = true`.
