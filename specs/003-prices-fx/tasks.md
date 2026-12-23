@@ -452,7 +452,7 @@ listings; the thin fixture is not in Companies and appears in Data status's revi
 
   T071 passes · skill: python-backend-developer
 - [x] T080 [US2] Extend `W/service/measures/share_counts.py` (multi-class from `class_share_counts`, the latest filed on or before t, split-adjusted per class) and `W/service/measures/company_measures.py` (Σ class shares × class close; conversions; partial). T069 passes · skill: python-backend-developer
-- [ ] T081 [US2] Operator-assisted: read Visa's latest 10-K "as-converted" table for the class B-1 and C conversion rates (and B-2 if present), with their effective dates. Add them to `class_conversions` in `rules/market-rules.yaml` with `source` quoting the filing, bump to 1.1.0 and update the lock. Show the user the numbers and the filing link before committing · skill: python-backend-developer
+- [x] T081 [US2] Operator-assisted: read Visa's latest 10-K "as-converted" table for the class B-1 and C conversion rates (and B-2 if present), with their effective dates. Add them to `class_conversions` in `rules/market-rules.yaml` with `source` quoting the filing, bump to 1.1.0 and update the lock. Show the user the numbers and the filing link before committing · skill: python-backend-developer
 - [x] T082 [US2] Extend `W-T/integration/test_table_access.py`: `universe-refresh` also writes `listing_primary_changes` and `universe_run_changes`, and `fundamentals-refresh` also writes `class_share_counts`. Run all US2 tests · skill: python-backend-developer
 
 **As built (T068–T079, on the SEC recording of 2026-12-23)**:
@@ -498,14 +498,14 @@ Berkshire diluted shares from full filings.
 **Independent Test**: NVIDIA diluted shares FY2015–2024 on one basis with the S+ marker; with as
 known on 2024-01-01 the old basis returns; Visa shows ≥ 10 years in "Class A equivalents".
 
-- [ ] T089 [P] [US3] Golden test in `W-T/unit/service/fundamentals/test_class_facts.py`, diluted part, on instance fixtures:
+- [x] T089 [P] [US3] Golden test in `W-T/unit/service/fundamentals/test_class_facts.py`, diluted part, on instance fixtures:
   - Visa: class A diluted weighted-average shares per fiscal year, from `per_class_diluted` (concept and member);
   - Berkshire 2009–2013: class A average shares;
   - each becomes a `diluted_shares` row with `derived_from = ["<concept>[<member>]"]`, `share_class_basis = "Class A equivalents"`, `is_fallback = false`, `change_kind = ORIGINAL`;
   - a year already covered by a non-fallback reported value is not duplicated
 
   · skill: python-backend-developer
-- [ ] T090 [P] [US3] Extend `BE-T/controller/FactControllerIT.kt`:
+- [x] T090 [P] [US3] Extend `BE-T/controller/FactControllerIT.kt`:
   - NVIDIA-like seed (10:1 split in 2024): `adjustedValue` for share facts filed before the split = value × 10, `splitsApplied` = [2024-06-10 10:1], and `value` is unchanged (as filed);
   - with `asOf=2024-01-01`, `adjustedValue` is null (no split applies);
   - Berkshire with `share_class_basis` (class A) ignores BRK-B's 2010 split;
@@ -513,15 +513,35 @@ known on 2024-01-01 the old basis returns; Visa shows ≥ 10 years in "Class A e
   - `shareClassBasis` is shown for Visa's derived rows
 
   · skill: backend-developer
-- [ ] T091 [US3] Add `per_class_diluted` and `share_class_basis` to `W/model/rules/fact_rules.py` and `rules/fact-rules.yaml` (1.3.0, rule-files.md), confirming each member and concept name against the recorded instance fixtures. Update the lock · skill: python-backend-developer
-- [ ] T092 [US3] Extend `W/service/fundamentals/class_facts.py` (diluted part: all 10-Ks of `per_class_diluted` companies, years bounded by `years` when given) and set `companies.share_class_basis` from `share_class_basis` rules during `fundamentals-refresh`. Extend `W-T/integration/test_class_facts_run.py`: Visa gets ≥ 10 years of `diluted_shares` after the run (SC-004). T089 passes · skill: python-backend-developer
-- [ ] T093 [US3] Extend `BE/repository/FactRepository.kt` (`share_class_basis`), `BE/service/FactService.kt` (`SplitBasisService` over the basis class's splits in `(filed_on, asOf]` for facts with `unit_kind = SHARES`), `BE/model/FactTable.kt`, `BE/dto/FactTableResponse.kt` and `BE/dto/FactMappings.kt` (`adjustedValue`, `splitsApplied`, `shareClassBasis`). Re-export `api.yaml`. T090 passes · skill: backend-developer
-- [ ] T094 [US3] Run `pnpm generate:api`, then extend `FE/app/ui/companies/fact-cell.tsx` and `FE/app/ui/companies/facts-table.tsx`:
+- [x] T091 [US3] Add `per_class_diluted` and `share_class_basis` to `W/model/rules/fact_rules.py` and `rules/fact-rules.yaml` (1.3.0, rule-files.md), confirming each member and concept name against the recorded instance fixtures. Update the lock · skill: python-backend-developer
+- [x] T092 [US3] Extend `W/service/fundamentals/class_facts.py` (diluted part: all 10-Ks of `per_class_diluted` companies, years bounded by `years` when given) and set `companies.share_class_basis` from `share_class_basis` rules during `fundamentals-refresh`. Extend `W-T/integration/test_class_facts_run.py`: Visa gets ≥ 10 years of `diluted_shares` after the run (SC-004). T089 passes · skill: python-backend-developer
+- [x] T093 [US3] Extend `BE/repository/FactRepository.kt` (`share_class_basis`), `BE/service/FactService.kt` (`SplitBasisService` over the basis class's splits in `(filed_on, asOf]` for facts with `unit_kind = SHARES`), `BE/model/FactTable.kt`, `BE/dto/FactTableResponse.kt` and `BE/dto/FactMappings.kt` (`adjustedValue`, `splitsApplied`, `shareClassBasis`). Re-export `api.yaml`. T090 passes · skill: backend-developer
+- [x] T094 [US3] Run `pnpm generate:api`, then extend `FE/app/ui/companies/fact-cell.tsx` and `FE/app/ui/companies/facts-table.tsx`:
   - share rows show `adjustedValue` when present, with an **S+** marker and `aria-label` "Adjusted to <date> basis: <splits>";
   - the disclosure shows the as-filed value, the filing and each split applied;
   - "in Class A equivalents" when `shareClassBasis` is set
 
   Tests next to each file. Extend `FE/e2e/company-facts.spec.ts` (an NVIDIA-like fixture with no ×10 step; asOf before the split restores the old basis) · skill: frontend-developer
+
+**As built (T090, T093, T094)**: the basis listing is resolved in `FactRepository.basisListing`
+(the class named by `companies.share_class_basis`, through its latest cover-page symbol in
+`class_share_counts`; else the primary listing; an unlisted basis class gets no split). Share
+facts are those whose `fact_definitions.unit_kind = 'SHARES'`. The worker recorder gained
+`--only-003-diluted` for T089/T091/T092 (all Visa 10-Ks, Berkshire's filed 2010–2014).
+
+**As built (T089, T091, T092, T081; recording of 2026-12-23)**:
+- Visa: class A diluted shares (`us-gaap:WeightedAverageNumberOfDilutedSharesOutstanding`,
+  `us-gaap:CommonClassAMember`) for FY2009–FY2026, from 16 recorded 10-Ks. Before the 2015 4:1
+  split they are on the old class A basis; the backend's split adjustment handles that.
+- Berkshire: average shares carry **no** class member (rule `member` omitted). Its FY2011 10-K
+  reports them 10^6 times too large; a per-class value above 10× the filing's own cover-page
+  share total is rejected and counted (`perClassRejected`). FY2010–FY2013 come from later 10-Ks;
+  FY2009 keeps its estimate.
+- Per-class values replace estimates (F) for the years they cover, never a reported value. In
+  those years they are compared only with per-class rows, and the backend's facts table leaves
+  the replaced estimates out.
+- fact-rules stays **1.3.0** (unreleased; lock hash updated). market-rules becomes **1.1.0** with
+  Visa's rates from each 10-K since FY2019, valid from its filing date.
 
 **Checkpoint**: Per-share history is on one basis; SC-003 and SC-004 can be checked.
 

@@ -268,7 +268,9 @@ EODHD coverage check on the operator's plan (task T001; report
   shares outstanding in company facts **filed since 2019** (Visa's only one is on its 2009 cover;
   found on the recorded fixtures, T071); plus every 10-K of companies in `per_class_diluted`
   (initially Visa CIK 1403161: class A diluted, "class A equivalents"; Berkshire CIK 1067983:
-  class A average shares for 2009–2013, "class A equivalents"). Before 2019, multi-class companies
+  class A average shares for 2009–2013, "class A equivalents"). Confirmed on the recorded instances
+  (T089): Berkshire tags these averages without any class member, and its FY2011 10-K scales them
+  by 10^6, so a per-class value above 10× the same filing's cover-page share total is rejected. Before 2019, multi-class companies
   without per-class cover data get `market_cap_partial = true`.
 - **Rationale**: SEC company facts drop dimensional values, which is exactly where per-class
   figures live (002 validation). The instance document is the authoritative source. Streaming
