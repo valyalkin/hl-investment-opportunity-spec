@@ -611,7 +611,7 @@ coverage with issue lists, and FX freshness.
 **Independent Test**: With the `halted` and `bad_tick` fixtures loaded, Data status lists the
 halted listing under Stale and the bad tick under Failed bars, each linked to its company.
 
-- [ ] T105 [P] [US5] Golden test in `W-T/unit/service/prices/test_coverage.py`:
+- [x] T105 [P] [US5] Golden test in `W-T/unit/service/prices/test_coverage.py`:
   - `gap_days` counts only trading days between the first and last bar (weekends and holidays are not gaps);
   - `halted` → 10 gap days; `bad_tick` → `failed_bars = 1`;
   - `corrections_30d` from revisions; `years` to 1 decimal;
@@ -619,21 +619,33 @@ halted listing under Stale and the bad tick under Failed bars, each linked to it
   - `history_status` is `LOADING`, `LOADED` or `NOT_IN_PRICE_PROVIDER`
 
   · skill: python-backend-developer
-- [ ] T106 [P] [US5] Extend `BE-T/controller/CoverageControllerIT.kt`:
+- [x] T106 [P] [US5] Extend `BE-T/controller/CoverageControllerIT.kt`:
   - `GET /api/v1/coverage` includes `prices` (all counts, `latestTradingDay`) and `fx` (`latestRateDate`, `stale` after 5 days);
   - `GET /api/v1/coverage/listings?issue=` returns each issue (STALE is decided at read time against `trading_days`); a missing issue → 400;
   - paged ≤ 100
 
   · skill: backend-developer
-- [ ] T107 [US5] Implement `W/service/prices/coverage.py` (pure) and `W/repository/price_coverage/` (replace per listing). Call it as step 7 of `prices_job.py` for the affected listings. T105 passes, and T030 asserts `price_coverage` rows · skill: python-backend-developer
-- [ ] T108 [US5] Extend `BE/repository/CoverageRepository.kt`, `BE/service/CoverageService.kt`, `BE/dto/CoverageResponses.kt` and `BE/controller/CoverageController.kt` (the prices and fx blocks; `/coverage/listings`). Re-export `api.yaml`. T106 passes · skill: backend-developer
-- [ ] T109 [US5] Run `pnpm generate:api`, then:
+- [x] T107 [US5] Implement `W/service/prices/coverage.py` (pure) and `W/repository/price_coverage/` (replace per listing). Call it as step 7 of `prices_job.py` for the affected listings. T105 passes, and T030 asserts `price_coverage` rows · skill: python-backend-developer
+- [x] T108 [US5] Extend `BE/repository/CoverageRepository.kt`, `BE/service/CoverageService.kt`, `BE/dto/CoverageResponses.kt` and `BE/controller/CoverageController.kt` (the prices and fx blocks; `/coverage/listings`). Re-export `api.yaml`. T106 passes · skill: backend-developer
+- [x] T109 [US5] Run `pnpm generate:api`, then:
   - extend `FE/app/ui/data-status/job-panel.tsx` to show `outcomeDetail` ("Stopped at the daily call budget: continues next run" / "No price provider key: market data unavailable") and `providerCalls`;
   - create `FE/app/ui/data-status/price-coverage.tsx` with the counts, latest trading day, FX freshness and `?priceIssue=` tabs listing listings linked to their company;
   - add it to `FE/app/(protected)/data-status/page.tsx`, with tests next to each file
 
   · skill: frontend-developer
 - [ ] T110 [US5] Playwright `FE/e2e/data-status-prices.spec.ts`: the two new job panels; a stale listing and a failed bar listed and linked; the budget-reached text for a seeded run · skill: frontend-developer
+
+**As built (T105–T109; T110 written, runs with T062)**:
+- Coverage covers every live listing of an active company, with or without a provider symbol, and
+  deletes rows of listings no longer covered. It is a fresh picture each run, so its rows are not
+  counted as written (the idempotency tests stay at 0).
+- `split_mismatch` is judged only once a split's 15 months have passed, only for splits and SPLIT
+  changes on or after the first bar, and only for companies with one live listing: a class split
+  of a multi-class company (BRK-B 2010) can leave class-A-basis share facts unchanged.
+- `tenYearsOrSinceListing` counts `years >= 10` or a first bar after the calendar's first trading
+  day (the class started trading after `history_start`), so the backend needs no copy of the
+  history start setting.
+- FX is stale with no rate at all, or when the latest ECB rate is older than `fx_stale_days` (5).
 
 **Checkpoint**: All five stories work on fixtures.
 
