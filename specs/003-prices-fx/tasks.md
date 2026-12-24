@@ -358,7 +358,7 @@ sorts by drawdown.
   - a banner "Market data unavailable" when no row has `market`
 
   Tests next to each file · skill: frontend-developer
-- [ ] T062 [US1] Playwright specs:
+- [x] T062 [US1] Playwright specs:
   - `FE/e2e/company-prices.spec.ts`: Apple's chart has a split marker and switches between Adjusted and As traded; the drawdown note is visible; `asOf=2020-03-23` ends the chart there and shows the note;
   - `FE/e2e/companies-market-columns.spec.ts`: the default order is by name; sorting by drawdown reorders; the sort is kept in the URL
 
@@ -586,7 +586,7 @@ the conversions.
 
   · skill: frontend-developer
 - [x] T103 [US4] Create `FE/app/ui/market/converted-amount.tsx`: "CAD 5.02 T" under the native amount, with the tooltip "@ 1.372370 on 2026-12-17 (ECB)", or "CAD n/a: no rate within 5 days". Use it in `price-section.tsx`, `market-cap.tsx`, `enterprise-value.tsx` and `companies-table.tsx`. Tests next to each file · skill: frontend-developer
-- [ ] T104 [US4] Playwright `FE/e2e/settings-base-currency.spec.ts`: switch to CAD → the converted amounts appear in the company header and the list, and the facts table and chart are unchanged; switch back → they disappear · skill: frontend-developer
+- [x] T104 [US4] Playwright `FE/e2e/settings-base-currency.spec.ts`: switch to CAD → the converted amounts appear in the company header and the list, and the facts table and chart are unchanged; switch back → they disappear · skill: frontend-developer
 
 **As built (T095–T103; T104 written, runs with T062)**:
 - The ECB recording (`make record-frankfurter`, one public request, no key) holds 5,115 daily
@@ -633,7 +633,7 @@ halted listing under Stale and the bad tick under Failed bars, each linked to it
   - add it to `FE/app/(protected)/data-status/page.tsx`, with tests next to each file
 
   · skill: frontend-developer
-- [ ] T110 [US5] Playwright `FE/e2e/data-status-prices.spec.ts`: the two new job panels; a stale listing and a failed bar listed and linked; the budget-reached text for a seeded run · skill: frontend-developer
+- [x] T110 [US5] Playwright `FE/e2e/data-status-prices.spec.ts`: the two new job panels; a stale listing and a failed bar listed and linked; the budget-reached text for a seeded run · skill: frontend-developer
 
 **As built (T105–T109; T110 written, runs with T062)**:
 - Coverage covers every live listing of an active company, with or without a provider symbol, and
@@ -656,16 +656,16 @@ halted listing under Stale and the bad tick under Failed bars, each linked to it
 **Purpose**: Release in the order of contracts/deployment.md and prove the success criteria on the
 homelab.
 
-- [ ] T111 Run quickstart §3 end to end locally (the worker replay sequence and the app, signed in) and tick each expected result. Fix anything that fails before releasing · skill: none
-- [ ] T112 Operator step (ask the user, wait): storage check (deployment.md) with `homelab:hl-deploy-status` and the homelab KUBECONFIG prefix (memory): the CloudNativePG cluster volume size and free space. Continue only with ≥ 5 GB free. Otherwise propose a later `history_start` (a rule-version bump) and wait for the user's choice · skill: homelab:hl-deploy-status
-- [ ] T113 [P] In `hl-helm/charts/apps/hl-invest/`:
+- [x] T111 Run quickstart §3 end to end locally (the worker replay sequence and the app, signed in) and tick each expected result. Fix anything that fails before releasing · skill: none
+- [x] T112 Operator step (ask the user, wait): storage check (deployment.md) with `homelab:hl-deploy-status` and the homelab KUBECONFIG prefix (memory): the CloudNativePG cluster volume size and free space. Continue only with ≥ 5 GB free. Otherwise propose a later `history_start` (a rule-version bump) and wait for the user's choice · skill: homelab:hl-deploy-status
+- [x] T113 [P] In `hl-helm/charts/apps/hl-invest/`:
   - add the `prices-daily` (`30 1 * * 2-6`, 7200 s, 768Mi) and `fx-daily` (`0 17 * * 1-5`, 900 s, 256Mi) entries to `worker.jobs`;
   - set `fundamentals-refresh` `activeDeadlineSeconds: 7200`;
   - add env `EODHD_MODE=live`, `FX_MODE=live` and `EODHD_DAILY_CALL_BUDGET=9000`, and the secret key `eodhd_api_token → EODHD_API_TOKEN` under `worker.secrets.sec`;
   - update `ci/default-values.yaml`; bump the chart to 0.5.0
 
   `helm template` must render five CronJobs, and `scripts/validate.sh` must pass (quickstart §2) · skill: homelab:hl-service-config
-- [ ] T114 Operator step (ask the user, wait): the user writes `eodhd_api_token` to Vault at `kv/apps/hl-invest/worker` (homelab KUBECONFIG prefix). Confirm the key exists without printing its value · skill: none
+- [x] T114 Operator step (ask the user, wait): the user writes `eodhd_api_token` to Vault at `kv/apps/hl-invest/worker` (homelab KUBECONFIG prefix). Confirm the key exists without printing its value · skill: none
 - [ ] T115 Ask the user, then release in order (deployment.md "Rollout order"), each only after its gate is green:
   1. backend PR: check V6–V8 applied and the new endpoints answer 401 unauthenticated;
   2. worker PR;
@@ -691,13 +691,52 @@ homelab.
   · skill: none
 - [ ] T118 Start the 4-week watch (quickstart §6, SC-009). Record in `validation.md`, for each trading day, whether prices and drawdown were in the app by 06:00 UTC, and for each Sunday the universe review. In the first week, also check from each `prices-daily` run's log line `bulk_latest_date` that the 01:30 UTC run received the previous trading day; if any run got an older date, move the CronJob later (up to 04:00 UTC) with an hl-helm PR (analysis G6). Log any failure as a new task · skill: none
 
+**As built (2026-12-23):**
+- T062, T104, T110: the full Playwright suite ran against the local stack (backend local profile,
+  worker replay runs, the Auth0 dev-tenant user): 56 specs, 2 skipped (`failures.spec.ts` needs a
+  second server), the rest pass. Fixed while running: 002 specs that did not expect 003's
+  additions (the Market group in the Metrics guide, the second status line and the Price coverage
+  region on Data status, `TRUNCATE job_runs CASCADE` for `universe_run_changes`), ambiguous
+  locators, two-decimal share counts, a streamed list read before it rendered, and the CAD spec
+  seeding bars for its chart. The Metrics-guide hover spec once timed out in Auth0 sign-in and
+  passed on rerun.
+- T113: chart 0.5.0. `ci/default-values.yaml` needed no change (it holds only ingress hosts).
+  Five CronJobs render; `scripts/validate.sh` passes. **The Vault key must exist before this
+  merges**: every worker CronJob reads `eodhd_api_token` from the synced secret, so without it
+  every job, not only the price jobs, fails to start (T114 before T115 step 3).
+- T114 (2026-12-24): the user wrote `eodhd_api_token` to `kv/apps/hl-invest/worker` with `kv patch`
+  (the root token and the key passed over stdin, never displayed); confirmed by length only.
+- T112 (2026-12-24): passed. `postgres-1` on `alex-thinkcentre-m710q`; the data volume is the
+  node disk (`local-path` does not enforce the chart's 5Gi): 233 GB, 28 GB used, **194 GB free**.
+  `hl_invest` is 345 MB; the first price load adds ~2.5 GB. `history_start` stays 2007-01-01. The
+  chart's 5Gi is left as is: `local-path` cannot expand a volume, so raising it would only leave
+  the cluster resource stuck; it is a label here, not a limit.
+- T111: the worker replay sequence passed: the repeat `prices-daily` wrote 0 rows (SC-008);
+  `EODHD_DAILY_CALL_BUDGET=450` stopped at 400 calls with `BUDGET_REACHED` and the next run
+  finished, with no duplicate bars (FR-027). The quickstart's `EODHD_FAKE_REMAINING` was never
+  built; the budget variable is the equivalent and the quickstart now says so. **Found:** market
+  cap before a multi-class company's first per-class count (fundamentals-refresh reads only the
+  latest 10-K's cover page) is the single company-wide total × the primary close, marked partial.
+  For Berkshire that total is in class A equivalents, so 2010–Feb 2026 shows US$0.1–0.5B instead
+  of hundreds of billions; Alphabet shows no market cap before Feb 2026. Stored measures are never
+  recomputed, so this must be settled before the first live `prices-daily`. **Resolved
+  (2026-12-24, user's choice "load past 10-Ks"):** `fact-rules.yaml` 1.3.0 reads class counts from
+  every 10-K since 2009 (the first XBRL year; pre-2019 instances report shares per class member,
+  and a member's ticker comes from a later filing); a day before a company's first class count
+  has no market cap, never a total priced as one class; and `prices-daily` uses loaded class
+  counts whenever they exist (Visa's 2009 total had switched them off) and treats only a total
+  filed since 2019 as making them unneeded. Replay check: Berkshire 2012-06-29 US$206B, 2015
+  US$336B, 2020-03-23 US$397B, none partial; Visa before 2019 is class A only, partial, naming
+  classes B and C (their conversion rates start in 2019; earlier rates would be a
+  `market-rules` addition). Live, about 2 SEC requests per 10-K per multi-class company, once.
+
 ---
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T119 [P] Backend performance IT: extend `BE-T/controller/CompanyPerformanceIT.kt` with 1,500 `company_market_latest` rows (the list sorted by drawdown < 300 ms) and a 5,000-bar listing (`MAX` prices < 300 ms; market-measures asOf < 100 ms on 7 M seeded measure rows, or a documented smaller seed with an `EXPLAIN` showing an index-only path) (SC-010) · skill: backend-developer
-- [ ] T120 [P] Update `hl-invest-worker/README.md` (the new jobs, env vars, call budget, recording scripts, never commit the token) and `hl-invest-worker/.env.example` (no values) · skill: python-backend-developer
-- [ ] T121 [P] Update the docs:
+- [x] T119 [P] Backend performance IT: extend `BE-T/controller/CompanyPerformanceIT.kt` with 1,500 `company_market_latest` rows (the list sorted by drawdown < 300 ms) and a 5,000-bar listing (`MAX` prices < 300 ms; market-measures asOf < 100 ms on 7 M seeded measure rows, or a documented smaller seed with an `EXPLAIN` showing an index-only path) (SC-010) · skill: backend-developer
+- [x] T120 [P] Update `hl-invest-worker/README.md` (the new jobs, env vars, call budget, recording scripts, never commit the token) and `hl-invest-worker/.env.example` (no values) · skill: python-backend-developer
+- [x] T121 [P] Update the docs:
   - `docs/architecture.md`: §4 "Prices" open question resolved (as traded plus split factors, R-202); §7 schedule rows; §9 rows for 003 marked decided;
   - `docs/roadmap.md`: row 003 status; remove "Before starting 003" once T001 is done;
   - `docs/metrics.md` and `R__fact_definitions.sql` in step

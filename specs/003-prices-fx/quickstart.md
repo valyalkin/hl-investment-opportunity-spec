@@ -51,7 +51,7 @@ make run JOB=fundamentals-refresh    # class counts (Visa, Berkshire, Alphabet f
 make run JOB=prices-daily            # backfill + bulk + measures (complete market caps)
 make run JOB=universe-refresh        # now on market cap and liquidity
 make run JOB=prices-daily            # third run: idempotency
-EODHD_FAKE_REMAINING=450 make run JOB=prices-daily   # budget test fixture
+EODHD_DAILY_CALL_BUDGET=450 make run JOB=prices-daily   # budget test: stops at 400 calls
 ```
 
 Expected:

@@ -279,6 +279,14 @@ EODHD coverage check on the operator's plan (task T001; report
   ~100 MB+, which include dimensions but are heavy to process); EODHD fundamentals (10 calls each,
   not the filing of record).
 
+**Amended 2026-12-24 (T111 finding):** class counts are read from every 10-K since 2009, not only
+since 2019. Pre-2019 cover pages report shares per class member without a trading symbol; the
+member's ticker is taken from a later filing that names it (identity only, no later value). A
+day before a company's first class count has no market cap: pricing a company-wide total as one
+class was wrong by about 1,500x for Berkshire (its total is in class A equivalents). A company
+with loaded class counts always uses them, and only a total filed since 2019 makes them
+unneeded (the same rule in fundamentals-refresh and prices-daily).
+
 ## R-212: Split-adjusted share facts (FR-015)
 
 - **Decision**: A share fact (`diluted_shares`, `shares_outstanding`, later per-share facts) as
