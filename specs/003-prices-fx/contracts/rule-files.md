@@ -32,6 +32,13 @@ class_conversions:                 # unlisted class -> listed class, for market 
   - { cik: 1403161, member: "us-gaap:CommonClassCMember",  converts_to: V, ratio: "4",  source: "Visa 10-K" }
 ```
 
+```yaml
+# 1.3.0 (R-210): an unlisted common class with no conversion rule counts one for one at the
+# primary close, named in assumed_classes, unless excluded here.
+unlisted_common_default: true
+unlisted_class_exclusions: []      # { cik, member, reason }
+```
+
 Validation: `history_start` ≤ today − 10 years; ratios are positive decimals; every
 `converts_to` is a ticker the company has as a listing (checked at run time, with a warning and
 `market_cap_partial` if not). The Visa ratios are filled in from the latest 10-K when the file
@@ -85,7 +92,7 @@ fixtures are recorded. A wrong name fails the golden test, not production.
 | Drawdown / 52-week high | Flat series → 0; 35% crash → −0.35 at the trough; new high → 0; window boundary (day 364 vs 365); split inside the window (4:1, no false drop); reverse split 1:10; young listing → `SINCE_LISTING`; failed bar skipped |
 | ADTV | Odd and even counts (median); one block trade does not move it; < 21 bars → null |
 | Split factors | None; one; two in one window; split on the trade date itself (excluded) vs on `D` (included) |
-| Market cap | Single class; two listed classes; unlisted class with conversion; unlisted without → partial; count before a split adjusted to *t* |
+| Market cap | Single class; two listed classes; unlisted class with conversion; unlisted common without a rule → one for one, assumed; excluded or preferred → partial; count before a split adjusted to *t* |
 | EV | Value; no debt fact → `UNAVAILABLE/NO_TOTAL_DEBT` (never zero); bank → `NOT_MEANINGFUL` |
 | Universe | Below 1B for 11 months → kept; 12 months → dropped; one run above resets; no company dropped before 12 months of runs; liquidity 3 months; candidate by float only; never-admitted → change row only |
 | Primary | GOOGL vs GOOG at +8% → no switch; +12% → switch with a change row |

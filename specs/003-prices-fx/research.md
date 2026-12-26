@@ -148,7 +148,11 @@ EODHD coverage check on the operator's plan (task T001; report
 - **Decision**: Every daily run re-reads the last `correction_window_days` = 5 trading days
   (bulk, R-204). For each bar:
   - if it is identical to the stored bar, nothing is written (idempotent, SC-008);
-  - if it differs, the stored version is copied to `price_bar_revisions` (with its
+  - if only its volume differs, the stored bar's volume is updated in place, without a
+    revision (market-rules 1.2.0): EODHD settles recent volumes for a few days after the close,
+    and the first days on the homelab recorded ~8,400 such "corrections", 1,222 of which
+    flipped back. A per-listing reload (R-204) still treats a volume change as a correction;
+  - if any price differs, the stored version is copied to `price_bar_revisions` (with its
     `received_at`) and `price_bars` is updated to the new values with a new `received_at` and
     `revision` + 1. Both happen in one transaction per trading day.
   - Stored `listing_market_measures` / `company_market_measures` rows for earlier dates are
@@ -167,8 +171,15 @@ EODHD coverage check on the operator's plan (task T001; report
 - **Decision**: Named checks in `market-rules.yaml`:
   `positive_prices` (all of OHLC > 0), `high_low_order` (high ≥ low), `close_in_range`
   (low ≤ close ≤ high, with a 0.5% tolerance for provider rounding), `volume_non_negative`, and
-  `max_daily_move` (|close/previous close − 1| ≤ 0.5, unless a split for that listing is
-  effective that day, after split adjustment). A failing bar is stored with `check_failed =
+  `max_daily_move`, a one-day spike after split adjustment (market-rules 1.2.0): a close with
+  |close/previous valid close − 1| > 0.5 fails only when the next close returns to within 0.5
+  of the previous valid close and is nearer to it than to the spike, by ratio. A lasting move
+  passes and becomes the close the next bar is measured against. The latest bar passes until
+  its next bar arrives; each daily bulk day then rechecks the last 10 calendar days of the
+  listings it wrote, storing only changed `check_failed` values (no revision). A spike lasting
+  two days or more is not caught. Until 1.2.0 the check compared every close with the last
+  valid close and had no look-ahead, so a real crash (AIG, 15 Sep 2008, −61%) failed and so did
+  every later close: 133,324 bars of 240 listings on the first homelab load. A failing bar is stored with `check_failed =
   <name>`. It is excluded from measures (the previous valid close carries the calculation), not
   drawn on charts, and listed on Data status.
 - **Rationale**: These are cheap rules that catch the known bad-tick shapes. Storing the bar
@@ -222,8 +233,17 @@ EODHD coverage check on the operator's plan (task T001; report
     effective in `(count date, t]`.
   - `market_cap` = Σ (class shares × that class's close on *t*). An unlisted class uses
     `conversion_ratio × close of the listed class it converts into` (rule `class_conversions`).
-    An unlisted class with no rule is left out, with `market_cap_partial = true` and
-    `missing_classes` filled.
+  - **Unlisted common class without a rule (market-rules 1.3.0, clarify 2026-12-26)**: a class
+    with no ticker and no `class_conversions` rule, whose XBRL member names common or ordinary
+    stock (not preferred), counts one for one at the primary listing's close and is named in
+    `assumed_classes`. It applies only when the class cannot be one of the live listings: the
+    company has one live listing, or every live listing is already matched to another class by
+    ticker. A class in `unlisted_class_exclusions` (cik, member, reason) is never assumed.
+    Rationale: the market convention (founder and supervoting classes convert one for one);
+    leaving them out understated about 140 companies, Hershey's by about 29%.
+  - A class left out (excluded, preferred, or a ticker matching no live listing) sets
+    `market_cap_partial = true` with `missing_classes` filled, as before.
+    `company_market_latest.market_cap_assumed` is true when `assumed_classes` is not empty.
   - `enterprise_value` = market_cap + `total_debt` − `cash` (latest annual facts filed on or
     before *t*). `ev_status`: `VALUE`, `UNAVAILABLE` (an input is a gap or missing, with reason
     `NO_TOTAL_DEBT` / `NO_CASH` / `NO_MARKET_CAP`, never computed with zero) or `NOT_MEANINGFUL`

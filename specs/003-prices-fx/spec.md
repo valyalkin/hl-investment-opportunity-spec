@@ -73,6 +73,16 @@ deferred to 003), [specs/002-us-universe-fundamentals/validation.md](../002-us-u
 - The large-company and liquidity filters are a deliberate trade-off (data quality over the
   neglected small companies where mispricing is greatest) and are recorded as such in Assumptions.
 
+### Session 2026-12-26 (first homelab runs)
+
+- Q: How should an unlisted common class with no stated conversion rate count in market
+  capitalisation? → A: At the listed class's close, one for one, by default, and the value is
+  marked "includes unlisted classes at the listed price" with the classes named. A
+  company-specific conversion rule still wins, and a per-company exclusion leaves the class out
+  (partial) where one-for-one is known to be wrong. Found after the first runs: about 140
+  multi-class companies (Airbnb, Hershey, Expedia) were partial, mostly with founder or
+  supervoting classes that convert one for one.
+
 **Roadmap goal (003)**: "Price history and drawdown from the 52-week high on each company page;
 amounts shown in your base currency." Plus the items 002 deferred to this feature.
 
@@ -299,10 +309,12 @@ one bar fails a check; open Data status and confirm each is listed with a link t
 - **Primary class flip-flop**: two classes with similar traded value (GOOGL and GOOG) would swap
   the primary often. The primary only changes when another class's typical daily traded value
   exceeds it by a configured margin (default 10%) on a universe refresh.
-- **Unlisted share classes** (Visa class B and C, Alphabet class B): counted in market
-  capitalisation as their converted equivalent of a listed class where the filing states the
-  conversion rate; otherwise market capitalisation is marked "partial: unlisted class not
-  counted".
+- **Unlisted share classes** (Visa class B and C, Alphabet class B, Hershey class B): counted
+  in market capitalisation as their converted equivalent of a listed class where a conversion
+  rule states the rate. An unlisted common class without one counts one for one at the primary
+  listing's close, and the value is marked "includes unlisted classes at the listed price",
+  naming them. A class excluded by rule, a preferred class, or a class whose ticker matches no
+  live listing is left out, and the value is marked "partial: class not counted".
 - **Market capitalisation drops in a crash**: the company stays active, with a "below size
   threshold (kept)" note, until it has been below US$1 billion for 12 consecutive months (FR-011),
   since the strategy looks for exactly those companies. A recovery above US$1 billion on any

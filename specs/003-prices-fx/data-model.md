@@ -108,6 +108,7 @@ order.
 | `market_cap_currency` | `char(3)` | no | `USD` |
 | `market_cap_partial` | `boolean` | no | |
 | `missing_classes` | `text[]` | no | XBRL members left out; empty when not partial |
+| `assumed_classes` | `text[]` | no | Unlisted common classes counted one for one at the primary close (R-210, 1.3.0); default `{}` |
 | `shares_as_of` | `date` | yes | Oldest share-count date used |
 | `shares_accessions` | `text[]` | no | Filings the counts came from |
 | `enterprise_value` | `numeric(22,2)` | yes | Set only when `ev_status = 'VALUE'` |
@@ -125,6 +126,7 @@ order.
 
 `company_id` (PK), `trade_date`, `primary_listing_id`, `close`, `currency`, `drawdown`,
 `high_52w`, `high_52w_date`, `high_window_kind`, `market_cap`, `market_cap_partial`,
+`market_cap_assumed` (backend V9, default false),
 `enterprise_value`, `ev_status`, `ev_reason`, `adtv_usd` (of the most-traded listing),
 `updated_at`. Upserted at the end of each `prices-daily` run. Indexes: `(drawdown)`,
 `(market_cap DESC)`, `(enterprise_value DESC)`.
