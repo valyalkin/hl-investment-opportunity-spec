@@ -1,0 +1,137 @@
+# Validation results: Prices and FX
+
+Recorded for T116 (first runs), T117 (quickstart §5, after deploy) and T118 (the 4-week watch,
+quickstart §6). Dates: 2026-12-24 onward. All checks ran against the homelab deployment.
+
+## Deployed versions
+
+| Service | Image |
+|---|---|
+| backend | `hl-invest-backend:10-0c38277` (Flyway V1–V9) |
+| frontend | `hl-invest-frontend:9-4115561` |
+| worker | `hl-invest-worker:25-737dd21` (universe-rules 2.0.0, market-rules 1.3.0) |
+
+Fixes after the first release, all deployed:
+
+| Fix | Why |
+|---|---|
+| worker #10 | A single cover-page ticker with no class letter wasn't matched to any class, so 153 multi-class companies got a partial market cap |
+| worker #11 | The 50% one-day move check rejected real crashes (AIG 2008: 4,599 of 5,027 days). Now only a one-day spike that reverses is rejected; volume-only changes to recent days no longer count as corrections (market-rules 1.2.0, R-206, R-207) |
+| worker #12 | A ticker titled just "Common Stock" goes to the class tagged `CommonStockMember` (Regeneron, Expedia, Hershey) |
+| backend #6, worker #13 | An unlisted common class counts one for one at the listed price, and the value says so (`assumed_classes`, market-rules 1.3.0, R-210) |
+
+Each worker fix was followed by a one-time repair on the homelab: the affected bars were
+re-checked, or the class facts re-read, and the measures were recalculated from the earliest
+changed day. That was done before the frontend release, so nobody saw the values that were
+replaced.
+
+## T116: first runs
+
+Order as in deployment.md step 4. The scheduled `prices-daily` was suspended until the history
+was loaded.
+
+| Run (UTC) | Job | Result | Minutes | EODHD calls | Rows written |
+|---|---|---|---|---|---|
+| 12-24 17:54 | fx-daily | Succeeded | 0.0 | — (ECB) | 10,232 rates |
+| 12-24 17:54 | universe-refresh (2.0.0) | Succeeded | 4.1 | 330 | 1,567 companies |
+| 12-24 17:59 | fundamentals-refresh | Succeeded | 12.6 | — (SEC) | 75,256 facts; 3,440 class counts for 171 companies from 1,623 filings |
+| 12-24 18:12 | prices-daily | Stopped at the 2-hour limit | 120.0 | ~5,000 | All 6.3M bars stored; measures for 90 listings |
+| 12-25 01:59 | prices-daily | Succeeded | 36.5 | 700 | 3,408,874 (measures for the rest) |
+| 12-26 01:30 | prices-daily (scheduled) | Succeeded | 1.4 | 500 | 4,531 |
+
+- The run that hit the limit lost nothing. The next run marked it failed and calculated only
+  the days that weren't stored yet. Calculating 20 years of measures per listing takes about
+  13 s each; a normal day takes about 1.5 minutes.
+- The most EODHD calls on any day was about 5,300 (24 Dec: 330 for the universe and an
+  estimated 5,000 for the run that hit the limit, which recorded no count), under the 10,000
+  limit (SC-012).
+- Postgres after the load: `hl_invest` is 4.4 GB, and the volume has 189 GB free of 233 GB.
+- Price history: 1,566 of 1,567 active primary listings are `LOADED`. `OGN` isn't covered by
+  EODHD.
+- **Not met:** "no multi-class company has a partial market cap on any day". After the fixes,
+  8 of 171 are still partial; see "Open issues".
+
+## Results
+
+| Criterion | Result | Evidence |
+|---|---|---|
+| SC-001 | **Pass** | 1,564 of 1,567 active primary listings (99.8%) have a bar for 24 Dec and ≥ 10 years of history or a first bar after Dec 2016 (listed since). MKTX and IRDM have had no EODHD bar since 22 and 17 Dec; OGN isn't covered |
+| SC-002 | Not yet checked | |
+| SC-003 | Not yet checked | |
+| SC-004 | Partly | Berkshire $336B in mid-2015 and $1,268B now; Visa $830B. Both on per-class counts and conversion rules. The full SC-004 check isn't done yet |
+| SC-005 | Partly | 171 multi-class companies: 163 complete (144 with an unlisted class counted at the listed price), 8 partial |
+| SC-006 | **Pass**, reviewed with the user 2026-12-26 | See below |
+| SC-007 | Not yet checked | |
+| SC-008 | Not yet checked | |
+| SC-010 | Not yet checked | |
+| SC-011 | Not yet checked | |
+| SC-012 | **Pass so far** | At most ~5,300 calls a day, and 500 on a normal day |
+| SC-013 | Not yet checked | |
+
+### SC-006: the first 2.0.0 universe run
+
+Run `c8d20614` on 2026-12-24: 1,897 companies evaluated, 1,567 active, none dropped.
+
+| Kind | Count | Rule |
+|---|---|---|
+| ADMITTED | 220 | Market cap ≥ US$2B (US$2.01B to US$800B) |
+| NOT_ADMITTED | 9 | Typical daily traded value < US$10M |
+
+The run log's 330 "not admitted" also counts 321 companies turned away by 002's rules: funds,
+SPACs, 20-F/40-F filers and no recent 10-K. Those aren't stored per company, and the rules
+themselves haven't changed.
+
+**Admitted (220):**
+- 21 had no public float in the SEC frames, so 002 couldn't admit them. They include AMD
+  ($800B), Imperial Oil ($55B), Dollar Tree ($28B), PPL ($25B), Revvity, Graco, Albertsons,
+  Brunswick and FormFactor. That they get in now is the main gain from sizing by market cap.
+- Spin-offs and IPOs with no float yet in mid-2025: Sunbelt Rentals, FedEx Freight, Solstice
+  Advanced Materials, MiniMed, Skydance, Heartflow, Firefly.
+- 199 had a mid-2025 float under US$2B (80 under US$1B) and have grown past US$2B market cap
+  since. 49 are pharmaceutical or biological companies.
+- 110 are between US$2B and US$3B. 13 are already back below US$2B; they're dropped only after
+  12 months below.
+- Six REITs, which universe-rules allow.
+- The lowest typical daily traded value among the admitted is Bausch & Lomb at US$10.3M.
+
+**Not admitted for liquidity (9):** Netlist (US$8.1M a day), Merchants Bancorp (7.0M), Custom
+Truck One Source (6.9M), McGraw Hill (6.5M), Delek Logistics (4.6M), DBV Technologies (3.4M),
+Entergy Arkansas (0.6M), Akari Therapeutics (0.15M), Treeline Biosciences (0.02M).
+
+**Hand-checked (12):** AMD, Imperial Oil, Dollar Tree, PPL, Revvity, Sunbelt Rentals, FedEx
+Freight, Hyperliquid Strategies and Skydance (admitted), and Netlist, McGraw Hill and Entergy
+Arkansas (refused). Each one's measured value, threshold and SIC were checked against the rules.
+
+**Decisions:**
+- **Hyperliquid Strategies (PURR)**, a company holding crypto tokens (SIC "Finance Services"),
+  stays admitted. No exclusion rule is added; the scorecard will judge it later.
+- **Skydance (SKYD)** was admitted on an estimated US$9.1B. Its stored market cap is a partial
+  US$0.28B, because its cover page still carries the old ticker `PSKY`. From the 2026-12-27
+  run it counts as below the size limit, which is 12 months from a drop. Fixed together with
+  the other old-cover-ticker companies (see below).
+
+## Open issues
+
+Still partial after market-rules 1.3.0 (8 of 171 multi-class companies):
+
+| Company | Cause |
+|---|---|
+| Meta | A second live listing, `METAM` (probably a notes listing), so class B can't be assumed unlisted. About 14% understated |
+| EchoStar, MSG Sports, Skydance | The cover page carries an old ticker (`SATS`, `MSGS`, `PSKY`), so the listed class isn't matched |
+| Moog, Watsco | The class B listing had no close that day or isn't in the universe |
+| Clearway Energy | Not yet looked into |
+| Black Stone Minerals | Preferred units, rightly left out |
+
+Also open:
+- AGLT and BOBS have no market cap. Not yet looked into.
+- Accenture class X (about 300,000 voting-only shares) counts at the ACN price: +0.04%.
+- PTC Therapeutics and Damora Therapeutics show a public float of 0.00 from the SEC frames.
+  It isn't used now that size is measured by market cap.
+
+## T118: 4-week watch (SC-009)
+
+Starts 2026-12-26 and runs to 2027-01-23.
+
+| Trading day | Run (UTC) | Minutes | `bulk_latest_date` | In the app by 06:00 | Notes |
+|---|---|---|---|---|---|
+| 2026-12-24 (Thu) | 12-26 01:30 | 1.4 | to check | Yes | First scheduled run |

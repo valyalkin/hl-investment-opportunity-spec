@@ -666,7 +666,7 @@ homelab.
 
   `helm template` must render five CronJobs, and `scripts/validate.sh` must pass (quickstart §2) · skill: homelab:hl-service-config
 - [x] T114 Operator step (ask the user, wait): the user writes `eodhd_api_token` to Vault at `kv/apps/hl-invest/worker` (homelab KUBECONFIG prefix). Confirm the key exists without printing its value · skill: none
-- [ ] T115 Ask the user, then release in order (deployment.md "Rollout order"), each only after its gate is green:
+- [x] T115 Ask the user, then release in order (deployment.md "Rollout order"), each only after its gate is green:
   1. backend PR: check V6–V8 applied and the new endpoints answer 401 unauthenticated;
   2. worker PR;
   3. hl-helm PR (the deploy PRs are opened by hand with `scripts/bump-image.py`, as in 002);
