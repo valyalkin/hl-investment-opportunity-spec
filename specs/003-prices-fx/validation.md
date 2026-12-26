@@ -9,7 +9,7 @@ quickstart §6). Dates: 2026-12-24 onward. All checks ran against the homelab de
 |---|---|
 | backend | `hl-invest-backend:10-0c38277` (Flyway V1–V9) |
 | frontend | `hl-invest-frontend:9-4115561` |
-| worker | `hl-invest-worker:25-737dd21` (universe-rules 2.0.0, market-rules 1.3.0) |
+| worker | `hl-invest-worker:27-bdefa29` (universe-rules 2.0.0, market-rules 1.4.0) |
 
 Fixes after the first release, all deployed:
 
@@ -19,11 +19,15 @@ Fixes after the first release, all deployed:
 | worker #11 | The 50% one-day move check rejected real crashes (AIG 2008: 4,599 of 5,027 days). Now only a one-day spike that reverses is rejected; volume-only changes to recent days no longer count as corrections (market-rules 1.2.0, R-206, R-207) |
 | worker #12 | A ticker titled just "Common Stock" goes to the class tagged `CommonStockMember` (Regeneron, Expedia, Hershey) |
 | backend #6, worker #13 | An unlisted common class counts one for one at the listed price, and the value says so (`assumed_classes`, market-rules 1.3.0, R-210) |
+| worker #14 | A cover ticker that matches no live listing (a renamed ticker) is paired with the company's single free listing; Meta's `METAM` is listed in `non_class_listings` as not a share class (market-rules 1.4.0, R-210) |
 
 Each worker fix was followed by a one-time repair on the homelab: the affected bars were
 re-checked, or the class facts re-read, and the measures were recalculated from the earliest
-changed day. That was done before the frontend release, so nobody saw the values that were
-replaced.
+changed day. The repairs for #10–#13 ran before the frontend release, so nobody saw the
+values they replaced. The #14 repair ran on 2026-12-26 after the release: 17 companies (every
+company whose cover ticker matches no live listing, plus Meta), 53,920 daily values deleted
+and rewritten. Meta went from $1,611.7B (partial) to $1,864.0B, EchoStar $13.5B → $29.7B,
+MSG Sports $2.0B → $10.8B, Skydance $0.28B → $9.75B; the 11 others were unchanged.
 
 ## T116: first runs
 
@@ -49,7 +53,7 @@ was loaded.
 - Price history: 1,566 of 1,567 active primary listings are `LOADED`. `OGN` isn't covered by
   EODHD.
 - **Not met:** "no multi-class company has a partial market cap on any day". After the fixes,
-  8 of 171 are still partial; see "Open issues".
+  4 of 171 are still partial; see "Open issues".
 
 ## Results
 
@@ -59,7 +63,7 @@ was loaded.
 | SC-002 | Not yet checked | |
 | SC-003 | Not yet checked | |
 | SC-004 | Partly | Berkshire $336B in mid-2015 and $1,268B now; Visa $830B. Both on per-class counts and conversion rules. The full SC-004 check isn't done yet |
-| SC-005 | Partly | 171 multi-class companies: 163 complete (144 with an unlisted class counted at the listed price), 8 partial |
+| SC-005 | Partly | 171 multi-class companies: 167 complete (most with an unlisted class counted at the listed price), 4 partial |
 | SC-006 | **Pass**, reviewed with the user 2026-12-26 | See below |
 | SC-007 | Not yet checked | |
 | SC-008 | Not yet checked | |
@@ -106,20 +110,17 @@ Arkansas (refused). Each one's measured value, threshold and SIC were checked ag
 - **Hyperliquid Strategies (PURR)**, a company holding crypto tokens (SIC "Finance Services"),
   stays admitted. No exclusion rule is added; the scorecard will judge it later.
 - **Skydance (SKYD)** was admitted on an estimated US$9.1B. Its stored market cap is a partial
-  US$0.28B, because its cover page still carries the old ticker `PSKY`. From the 2026-12-27
-  run it counts as below the size limit, which is 12 months from a drop. Fixed together with
-  the other old-cover-ticker companies (see below).
+  US$0.28B, because its cover page still carries the old ticker `PSKY`. Fixed by worker #14
+  on 2026-12-26: now US$9.75B, so it never counted as below the size limit.
 
 ## Open issues
 
-Still partial after market-rules 1.3.0 (8 of 171 multi-class companies):
+Still partial after market-rules 1.4.0 (4 of 171 multi-class companies):
 
 | Company | Cause |
 |---|---|
-| Meta | A second live listing, `METAM` (probably a notes listing), so class B can't be assumed unlisted. About 14% understated |
-| EchoStar, MSG Sports, Skydance | The cover page carries an old ticker (`SATS`, `MSGS`, `PSKY`), so the listed class isn't matched |
 | Moog, Watsco | The class B listing had no close that day or isn't in the universe |
-| Clearway Energy | Not yet looked into |
+| Clearway Energy | Its cover ticker matches no listing and more than one listing is free, so the rule doesn't guess |
 | Black Stone Minerals | Preferred units, rightly left out |
 
 Also open:

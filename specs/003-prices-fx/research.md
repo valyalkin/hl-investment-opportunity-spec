@@ -241,6 +241,13 @@ EODHD coverage check on the operator's plan (task T001; report
     ticker. A class in `unlisted_class_exclusions` (cik, member, reason) is never assumed.
     Rationale: the market convention (founder and supervoting classes convert one for one);
     leaving them out understated about 140 companies, Hershey's by about 29%.
+  - **Old cover tickers and non-class listings (market-rules 1.4.0)**: when exactly one class's
+    cover-page ticker names no live listing and exactly one live listing is matched by no class,
+    they are the same security; the cover page still carries the listing's old ticker (EchoStar
+    `SATS` for `ECHO`, MSG Sports `MSGS` for `MSGK`, Skydance `PSKY` for `SKYD`). With
+    more than one on either side nothing is paired. A live listing named in
+    `non_class_listings` (cik, ticker, reason) takes no part in the matching (Meta's `METAM`,
+    on no Meta cover page), so it neither takes a class's count nor blocks the default above.
   - A class left out (excluded, preferred, or a ticker matching no live listing) sets
     `market_cap_partial = true` with `missing_classes` filled, as before.
     `company_market_latest.market_cap_assumed` is true when `assumed_classes` is not empty.
