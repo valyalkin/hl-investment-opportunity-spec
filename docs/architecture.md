@@ -65,8 +65,10 @@ The worker never writes user data; users never write market data.
   `XSES`, `XHKG`) + ticker; trading currency; belongs to one company.
 - A company listed twice (e.g. a Canadian bank on TSX and NYSE) is **one company with two
   listings**. One listing is marked primary and is used for price-based analysis in its own
-  currency. In 002 each US company has one listing: the first NYSE/Nasdaq ticker the SEC lists
-  for it; other share classes are added in 003, which also makes the most-traded class primary.
+  currency. Since 003 every listed common share class is a listing (Alphabet: GOOGL and GOOG), and
+  the primary is the class with the highest typical daily traded value over 63 trading days; a
+  switch of primary is recorded with both classes as exchange + ticker. Unlisted classes (Visa
+  B-1/B-2/B-3/C, Alphabet class B) are counted in market cap through their conversion rates.
 - Tickers change and are reused; they are attributes, not keys.
 
 ## 4. Point-in-time storage
@@ -85,9 +87,13 @@ The worker never writes user data; users never write market data.
   (facts, concepts, checks, core facts per scorecard) and `rules/universe-rules.yaml` (filters,
   size thresholds, classification) in `hl-invest-worker`. Every run records both versions. The
   facts' plain-language meanings are in [metrics.md](metrics.md) and the app's Metrics guide.
-- **Prices**: daily bars per listing, in the listing's currency, with source and retrieval time.
-  *Open (003):* whether to store raw prices plus split/dividend adjustment factors or provider-
-  adjusted prices; it must allow point-in-time reconstruction.
+- **Prices** (decided in 003, research R-202): daily bars per listing **as traded**, in the
+  listing's currency, with source and retrieval time, plus splits and dividends as corporate
+  actions. Split factors are applied on display (and to share counts), never stored into the
+  bars, so any past day can be rebuilt as it was. A corrected bar replaces the current one only
+  after the replaced version is copied, with its received time, to `price_bar_revisions`.
+  Measures already stored for past dates (drawdown, market cap) are never recomputed. History
+  starts 2007-01-01 (a versioned rule), or at the listing's first trading day.
 - Missing or failed-validation values are stored as **flagged gaps**, never zero.
 
 ## 5. Rule sets and reproducibility
@@ -112,16 +118,18 @@ The worker never writes user data; users never write market data.
 |---|---|---|
 | Fundamentals | SEC EDGAR company facts | Weekly, plus after new filings |
 | Insider trades and events | SEC EDGAR Form 4 / 8-K | Daily |
-| Prices | EODHD end-of-day | Daily, after the markets close |
+| Prices | EODHD end-of-day (US$20/month, 10,000 calls a day) | `prices-daily` Tue–Sat 01:30 UTC, after the Mon–Fri close |
 | Market stress | FRED | Daily |
-| FX | Frankfurter (ECB) | Daily |
+| FX | Frankfurter (ECB) | `fx-daily` Mon–Fri 17:00 UTC, after the ECB fixing |
 | Quality scores | computed | Weekly, after fundamentals |
 | Regime, opportunity scan, valuation | computed | Daily, after prices |
 
 - Each job is a CronJob with `concurrencyPolicy: Forbid`; jobs are idempotent and safe to re-run.
   In hl-helm they are entries of the `hl-invest` chart's `worker.jobs` list (name, schedule,
   deadline, memory), sharing the image, environment and secrets under `worker:`. Universe refresh
-  runs Sunday 02:00 UTC and fundamentals refresh Sunday 04:00 UTC.
+  runs Sunday 02:00 UTC and fundamentals refresh Sunday 04:00 UTC (2-hour deadline since 003).
+  EODHD calls are budgeted: every call is charged before it is sent, a run that reaches the
+  daily budget (9,000 of the plan's 10,000) stops cleanly and the next run continues.
 - Provider credentials come from Vault as environment variables: `SEC_USER_AGENT` (contact
   string required by the SEC), `EODHD_API_TOKEN`, `FRED_API_KEY`.
 - Development and tests use **recorded responses** (record/replay cache) and synthetic price
@@ -140,7 +148,7 @@ Following [strategy-improvements.md §8](strategy-improvements.md):
 | Question | Decided in |
 |---|---|
 | Hostname, chart name, repository names, default base currency | 001 |
-| Universe filters and primary listing: public float ≥ US$2B to admit, dropped after two annual floats below US$1B; first SEC-listed ticker as primary (002). Liquidity filter and most-traded class as primary | 003 |
-| Raw vs adjusted price storage; EODHD plan tier (pending Phase 0 check) | 003 |
+| Universe filters and primary listing: public float ≥ US$2B to admit, dropped after two annual floats below US$1B; first SEC-listed ticker as primary (002). Liquidity filter and most-traded class as primary | 003: **decided**. Market cap admits at US$2B and drops after 12 months of weekly runs below US$1B; typical daily traded value admits at US$10M and drops after 3 months below; the most-traded class is primary |
+| Raw vs adjusted price storage; EODHD plan tier | 003: **decided**. As traded plus split factors (R-202); EODHD monthly plan, US$20/month, 10,000 calls a day with bulk downloads ([report](reports/eodhd-coverage-2026-12-21.md)) |
 | Which [strategy-improvements](strategy-improvements.md) proposals are adopted (quality trend metrics §5, tiered margin of safety §3, parking spot §1) | 004, 007, 009 |
 | Python data-access library and project layout | the Python development skill |

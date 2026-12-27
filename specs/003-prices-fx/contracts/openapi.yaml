@@ -1,0 +1,471 @@
+# Design-time contract for hl-invest-backend v1: additions in feature 003-prices-fx.
+# Additive to 001 and 002 (specs/00{1,2}-*/contracts/openapi.yaml): new paths, new schemas, new
+# optional fields, new enum values in responses and new sort values. Nothing is removed, renamed
+# or changes meaning, so it stays /api/v1 (research R-217). Shared components (Problem, Page,
+# BadRequest, Unauthenticated, InternalError, ServiceUnavailable, PageMetadata, X-Request-Id,
+# CompanyId, CompanyNotFound, AsOfInFuture, Money, Security, UserProfile) are 001's and 002's.
+# The published source of truth remains hl-invest-backend/contracts/api.yaml (OpenApiExportIT).
+openapi: 3.1.0
+info:
+  title: HL Invest API
+  version: 1.2.0
+  description: |
+    Adds prices, drawdown, market capitalisation, enterprise value and trading value; all share
+    classes as listings; split-adjusted share facts; the user's base currency; price and FX
+    coverage; and the universe review list. Market data is written by the worker and is
+    read-only to users; the only user write is the base currency. Every screen showing these
+    values carries the "not financial advice" notice.
+security:
+  - bearerAuth: []
+tags:
+  - name: Market
+    description: Prices and market measures (shared system data)
+  - name: Users
+  - name: Coverage
+  - name: Universe
+
+paths:
+  /api/v1/users/me:
+    patch:
+      tags: [Users]
+      operationId: updateMyProfile
+      summary: Change the caller's settings (base currency)
+      description: Partial update of the caller's own record, identified only by the token's `sub`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserSettingsPatch" }
+            examples: { cad: { value: { baseCurrency: CAD } } }
+      responses:
+        "200":
+          description: The updated profile
+          content: { application/json: { schema: { $ref: "#/components/schemas/UserProfile" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { description: "No user record yet (call PUT /api/v1/users/me first)", content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } } }
+        "422": { $ref: "#/components/responses/UnsupportedBaseCurrency" }
+
+  /api/v1/companies:
+    get:
+      description: |
+        002's operation. Additions: every item carries `market` (null before prices are loaded);
+        `sort` accepts drawdown, marketCap and enterpriseValue. The default stays `name,asc`,
+        never drawdown (spec FR-020). Items without the sorted value come last.
+      parameters:
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: ["name,asc", "name,desc", "publicFloat,desc", "publicFloat,asc",
+                   "drawdown,asc", "drawdown,desc", "marketCap,desc", "marketCap,asc",
+                   "enterpriseValue,desc", "enterpriseValue,asc"]
+            default: "name,asc"
+
+  /api/v1/companies/{companyId}/market-measures:
+    get:
+      tags: [Market]
+      operationId: getCompanyMarketMeasures
+      summary: Price, drawdown, market cap and EV of a company on a trading day
+      description: |
+        The stored measures for the latest trading day on or before `asOf` (default: today):
+        what the system showed then (spec FR-007a). Prices are taken by trading date; `note`
+        says so when `asOf` is in the past. One entry per listing, primary first.
+      parameters:
+        - $ref: "#/components/parameters/CompanyId"
+        - { name: asOf, in: query, schema: { type: string, format: date }, example: "2020-03-23" }
+      responses:
+        "200":
+          description: The snapshot
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CompanyMarketMeasures" }
+              examples: { alphabet: { $ref: "#/components/examples/MarketMeasuresAlphabet" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/CompanyNotFound" }
+        "422": { $ref: "#/components/responses/AsOfInFuture" }
+
+  /api/v1/listings/{listingId}/prices:
+    get:
+      tags: [Market]
+      operationId: getListingPrices
+      summary: Daily closing prices of one listing for a chart
+      description: |
+        Valid bars only (bars that failed a check are left out and counted in `excludedBars`).
+        `basis=ADJUSTED` puts every close on the share basis of `asOf` using the splits
+        effective by then; `AS_TRADED` returns prices as printed. A bounded resource, not a
+        paginated collection: the points of one chart, capped by `range` (at most 6,000; plan.md
+        constitution notes).
+      parameters:
+        - { name: listingId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: range, in: query, schema: { type: string, enum: [1Y, 5Y, 10Y, MAX], default: 1Y } }
+        - { name: basis, in: query, schema: { type: string, enum: [ADJUSTED, AS_TRADED], default: ADJUSTED } }
+        - { name: asOf, in: query, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The series
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PriceSeries" }
+              examples: { apple: { $ref: "#/components/examples/PriceSeriesApple" } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+        "404": { $ref: "#/components/responses/ListingNotFound" }
+        "422": { $ref: "#/components/responses/AsOfInFuture" }
+
+  /api/v1/universe-changes:
+    get:
+      tags: [Universe]
+      operationId: listUniverseChanges
+      summary: The review list of one universe run
+      description: Defaults to the latest succeeded `universe-refresh` run. Paginated, ordered by kind then name.
+      parameters:
+        - { name: jobRunId, in: query, schema: { type: string, format: uuid } }
+        - { name: kind, in: query, schema: { $ref: "#/components/schemas/UniverseChangeKind" } }
+        - $ref: "#/components/parameters/Page"
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: One page of changes
+          content: { application/json: { schema: { $ref: "#/components/schemas/UniverseChangePage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+  /api/v1/coverage/listings:
+    get:
+      tags: [Coverage]
+      operationId: listCoverageListings
+      summary: Listings with a price-data issue
+      parameters:
+        - name: issue
+          in: query
+          required: true
+          schema: { type: string, enum: [STALE, GAPS, FAILED_BARS, CORRECTIONS, SPLIT_MISMATCH, HISTORY_LOADING, NOT_IN_PRICE_PROVIDER, SYMBOL_PENDING] }
+        - $ref: "#/components/parameters/Page"
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+      responses:
+        "200":
+          description: One page
+          content: { application/json: { schema: { $ref: "#/components/schemas/CoverageListingPage" } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthenticated" }
+
+components:
+  responses:
+    UnsupportedBaseCurrency:
+      description: "422, type `urn:problem:hl-invest:unprocessable-entity`, `details.reason` = `unsupported-base-currency`, `errors[0].pointer` = `#/baseCurrency`; supported: USD, CAD"
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+    ListingNotFound:
+      description: "404, type `urn:problem:hl-invest:not-found`, `details.reason` = `listing-not-found`"
+      content: { application/problem+json: { schema: { $ref: "#/components/schemas/Problem" } } }
+
+  schemas:
+    UserSettingsPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        baseCurrency: { type: string, enum: [USD, CAD] }
+
+    Ratio:
+      type: string
+      pattern: "^-?\\d+(\\.\\d+)?$"
+      description: Decimal fraction, e.g. "-0.321456" for −32.15%
+
+    ConvertedMoney:
+      type: object
+      description: An amount in the caller's base currency (display only; spec FR-019)
+      required: [amount, currency, rate, rateDate, source]
+      properties:
+        amount: { type: string, pattern: "^-?\\d+(\\.\\d+)?$" }
+        currency: { type: string, enum: [USD, CAD] }
+        rate: { type: string, description: "Native → base, 6 decimals, ECB cross rate" }
+        rateDate: { type: string, format: date }
+        source: { type: string, enum: [ECB] }
+
+    ConversionUnavailable:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, enum: [NO_RATE_WITHIN_THRESHOLD] }
+        latestRateDate: { type: [string, "null"], format: date }
+
+    Converted:
+      description: Present only when the caller's base currency differs from the amount's currency
+      oneOf:
+        - { $ref: "#/components/schemas/ConvertedMoney" }
+        - { $ref: "#/components/schemas/ConversionUnavailable" }
+
+    EnterpriseValue:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [VALUE, UNAVAILABLE, NOT_MEANINGFUL] }
+        value: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        reason: { type: [string, "null"], enum: [NO_TOTAL_DEBT, NO_CASH, NO_MARKET_CAP, BANK, INSURANCE, null] }
+        totalDebt: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        cash: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        debtFiscalYear: { type: [integer, "null"] }
+        cashFiscalYear: { type: [integer, "null"] }
+        converted: { $ref: "#/components/schemas/Converted" }
+        note: { type: string, example: "Excludes operating leases, preferred equity and minority interests" }
+
+    MarketSnapshot:
+      type: object
+      description: Latest market measures of a company (primary listing). Null-valued fields mean not yet available
+      required: [tradeDate, close, drawdown, high52w, high52wDate, highWindow, stale]
+      properties:
+        tradeDate: { type: string, format: date }
+        close: { $ref: "#/components/schemas/Money" }
+        closeConverted: { $ref: "#/components/schemas/Converted" }
+        drawdown: { $ref: "#/components/schemas/Ratio" }
+        high52w: { $ref: "#/components/schemas/Money" }
+        high52wDate: { type: string, format: date }
+        highWindow: { type: string, enum: [FULL, SINCE_LISTING] }
+        marketCap: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        marketCapPartial: { type: boolean }
+        marketCapAssumed: { type: boolean, description: "Includes unlisted classes valued at the listed close, one for one" }
+        marketCapConverted: { $ref: "#/components/schemas/Converted" }
+        enterpriseValue: { $ref: "#/components/schemas/EnterpriseValue" }
+        adtv: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ], description: "Median daily traded value, 63 trading days, most-traded listing" }
+        adtvConverted: { $ref: "#/components/schemas/Converted" }
+        stale: { type: boolean, description: "Last valid price more than 3 trading days old" }
+        source: { type: string, enum: [EODHD] }
+        retrievedAt: { type: string, format: date-time }
+        rulesVersion: { type: string, example: "market-rules@1.0.0" }
+
+    CompanySummary:
+      description: "002's CompanySummary with added optional fields"
+      type: object
+      properties:
+        market: { oneOf: [ { $ref: "#/components/schemas/MarketSnapshot" }, { type: "null" } ] }
+        sizeMeasure: { type: string, enum: [MARKET_CAP, PUBLIC_FLOAT] }
+        liquidityBuffer: { type: boolean, description: "Active, below the liquidity threshold, kept by the 3-month rule" }
+        belowSince: { type: [string, "null"], format: date, description: "First run below the size or liquidity threshold" }
+
+    InactiveReason:
+      description: "002's enum plus BELOW_LIQUIDITY_THRESHOLD"
+      type: string
+      enum: [NOT_LISTED, BELOW_SIZE_THRESHOLD, BELOW_LIQUIDITY_THRESHOLD, NOT_A_10K_FILER, NO_RECENT_ANNUAL_REPORT, EXCLUDED_TYPE]
+
+    Listing:
+      description: "002's Listing with added fields"
+      type: object
+      properties:
+        securityType: { type: string, enum: [COMMON_STOCK] }
+        shareClass: { type: [string, "null"], example: "Class C" }
+        latestClose: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        latestCloseDate: { type: [string, "null"], format: date }
+        adtv: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ], description: "Median daily traded value, 63 trading days" }
+        adtvAsOf: { type: [string, "null"], format: date }
+        adtvRulesVersion: { type: [string, "null"], example: "market-rules@1.0.0" }
+        primaryReason: { type: string, enum: [SEC_FIRST_LISTED, MOST_TRADED, ONLY_LISTING] }
+        historyStatus: { type: string, enum: [LOADING, LOADED, NOT_IN_PRICE_PROVIDER] }
+        primaryHistory:
+          type: array
+          items:
+            type: object
+            required: [changedOn, previousSecurity, newSecurity]
+            properties:
+              changedOn: { type: string, format: date }
+              previousSecurity: { $ref: "#/components/schemas/Security" }
+              newSecurity: { $ref: "#/components/schemas/Security" }
+              previousAdtv: { $ref: "#/components/schemas/Money" }
+              newAdtv: { $ref: "#/components/schemas/Money" }
+
+    ListingMeasures:
+      type: object
+      required: [listingId, security, primary, tradeDate, close, drawdown, high52w, high52wDate, highWindow, rulesVersion]
+      properties:
+        listingId: { type: string, format: uuid }
+        security: { $ref: "#/components/schemas/Security" }
+        primary: { type: boolean }
+        tradeDate: { type: string, format: date }
+        close: { $ref: "#/components/schemas/Money" }
+        drawdown: { $ref: "#/components/schemas/Ratio" }
+        high52w: { $ref: "#/components/schemas/Money" }
+        high52wDate: { type: string, format: date }
+        highWindow: { type: string, enum: [FULL, SINCE_LISTING] }
+        adtv: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        rulesVersion: { type: string, example: "market-rules@1.0.0" }
+
+    CompanyMarketMeasures:
+      type: object
+      required: [companyId, asOf, tradeDate, listings, marketCapPartial, missingClasses, enterpriseValue, stale, note]
+      properties:
+        companyId: { type: string, format: uuid }
+        asOf: { type: string, format: date }
+        tradeDate: { type: [string, "null"], format: date, description: "Null when no measures exist on or before asOf" }
+        listings: { type: array, items: { $ref: "#/components/schemas/ListingMeasures" } }
+        marketCap: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        marketCapConverted: { $ref: "#/components/schemas/Converted" }
+        marketCapPartial: { type: boolean }
+        missingClasses: { type: array, items: { type: string } }
+        assumedClasses: { type: array, items: { type: string }, description: "Unlisted classes counted one for one at the primary close" }
+        sharesAsOf: { type: [string, "null"], format: date }
+        enterpriseValue: { $ref: "#/components/schemas/EnterpriseValue" }
+        stale: { type: boolean }
+        rulesVersion: { type: [string, "null"] }
+        note: { type: [string, "null"], example: "Prices by trading date; may include later provider corrections" }
+
+    SplitEvent:
+      type: object
+      required: [effectiveDate, ratio]
+      properties:
+        effectiveDate: { type: string, format: date }
+        ratio: { type: string, example: "4:1" }
+
+    PricePoint:
+      type: object
+      required: [date, close]
+      properties:
+        date: { type: string, format: date }
+        close: { type: string, pattern: "^\\d+(\\.\\d+)?$" }
+
+    PriceSeries:
+      type: object
+      required: [listingId, security, currency, basis, basisDate, range, points, splits, excludedBars, source]
+      properties:
+        listingId: { type: string, format: uuid }
+        security: { $ref: "#/components/schemas/Security" }
+        currency: { type: string, example: USD }
+        basis: { type: string, enum: [ADJUSTED, AS_TRADED] }
+        basisDate: { type: string, format: date }
+        range: { type: string, enum: [1Y, 5Y, 10Y, MAX] }
+        points: { type: array, maxItems: 6000, items: { $ref: "#/components/schemas/PricePoint" } }
+        splits: { type: array, items: { $ref: "#/components/schemas/SplitEvent" } }
+        high52w: { type: [string, "null"] }
+        high52wDate: { type: [string, "null"], format: date }
+        excludedBars: { type: integer, minimum: 0 }
+        source: { type: string, enum: [EODHD] }
+        retrievedAt: { type: [string, "null"], format: date-time }
+
+    FactValue:
+      description: "002's FactValue with two added optional fields (share facts only); `value` keeps its as-filed meaning"
+      type: object
+      properties:
+        adjustedValue: { type: [string, "null"], description: "Value on the share basis of asOf; null when no split applies" }
+        splitsApplied: { type: array, items: { $ref: "#/components/schemas/SplitEvent" } }
+        shareClassBasis: { type: [string, "null"], example: "Class A equivalents" }
+
+    UniverseChangeKind:
+      type: string
+      enum: [ADMITTED, NOT_ADMITTED, KEPT_BELOW_SIZE, KEPT_BELOW_LIQUIDITY, DROPPED, REACTIVATED, PRIMARY_CHANGED]
+
+    UniverseChange:
+      type: object
+      required: [cik, name, kind]
+      properties:
+        cik: { type: integer }
+        companyId: { type: [string, "null"], format: uuid }
+        name: { type: string }
+        kind: { $ref: "#/components/schemas/UniverseChangeKind" }
+        rule: { type: [string, "null"], enum: [SIZE_MARKET_CAP, SIZE_PUBLIC_FLOAT, LIQUIDITY, PRIMARY_MOST_TRADED, FORM, SIC, TYPE, null] }
+        measuredValue: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        threshold: { oneOf: [ { $ref: "#/components/schemas/Money" }, { type: "null" } ] }
+        belowSince: { type: [string, "null"], format: date }
+
+    UniverseChangePage:
+      type: object
+      required: [jobRunId, items, page]
+      properties:
+        jobRunId: { type: [string, "null"], format: uuid }
+        items: { type: array, items: { $ref: "#/components/schemas/UniverseChange" } }
+        page: { $ref: "#/components/schemas/PageMetadata" }
+
+    CoverageListing:
+      type: object
+      required: [listingId, companyId, companyName, security, historyStatus]
+      properties:
+        listingId: { type: string, format: uuid }
+        companyId: { type: string, format: uuid }
+        companyName: { type: string }
+        security: { $ref: "#/components/schemas/Security" }
+        historyStatus: { type: string, enum: [LOADING, LOADED, NOT_IN_PRICE_PROVIDER] }
+        firstBarDate: { type: [string, "null"], format: date }
+        lastValidBarDate: { type: [string, "null"], format: date }
+        years: { type: [string, "null"] }
+        gapDays: { type: integer }
+        failedBars: { type: integer }
+        corrections30d: { type: integer }
+        splitMismatch: { type: boolean }
+
+    CoverageListingPage:
+      type: object
+      required: [items, page]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CoverageListing" } }
+        page: { $ref: "#/components/schemas/PageMetadata" }
+
+    CoverageSummary:
+      description: "002's CoverageSummary with two added blocks"
+      type: object
+      properties:
+        prices:
+          type: object
+          required: [listings, withPrices, tenYearsOrSinceListing, stale, withGaps, failedBars, corrections30d, splitMismatches, historyLoading, latestTradingDay]
+          properties:
+            listings: { type: integer }
+            withPrices: { type: integer }
+            tenYearsOrSinceListing: { type: integer }
+            stale: { type: integer }
+            withGaps: { type: integer }
+            failedBars: { type: integer }
+            corrections30d: { type: integer }
+            splitMismatches: { type: integer }
+            historyLoading: { type: integer }
+            latestTradingDay: { type: [string, "null"], format: date }
+        fx:
+          type: object
+          required: [latestRateDate, stale]
+          properties:
+            latestRateDate: { type: [string, "null"], format: date }
+            stale: { type: boolean }
+
+    JobRun:
+      description: "001/002's JobRun with two added optional fields"
+      type: object
+      properties:
+        outcomeDetail: { type: [string, "null"], enum: [BUDGET_REACHED, NO_PROVIDER_KEY, OVER_HALF_BUDGET, null] }
+        providerCalls: { type: [integer, "null"], minimum: 0 }
+
+    MetricDefinition:
+      description: "002's MetricDefinition; statementGroup gains MARKET"
+      type: object
+      properties:
+        statementGroup: { type: string, enum: [INCOME_STATEMENT, BALANCE_SHEET, CASH_FLOW, SHARES, FINANCIALS, REIT, MARKET] }
+
+  examples:
+    MarketMeasuresAlphabet:
+      value:
+        companyId: 7c1e0a52-55a4-4e7b-9a0c-1b2d3e4f5a6b
+        asOf: "2026-12-17"
+        tradeDate: "2026-12-17"
+        listings:
+          - { listingId: 1a2b3c4d-0000-4000-8000-000000000001, security: { exchange: XNAS, ticker: GOOGL }, primary: true, tradeDate: "2026-12-17", close: { amount: "301.120000", currency: USD }, drawdown: "-0.082310", high52w: { amount: "328.130000", currency: USD }, high52wDate: "2026-10-30", highWindow: FULL, adtv: { amount: "6120000000.00", currency: USD }, rulesVersion: market-rules@1.0.0 }
+          - { listingId: 1a2b3c4d-0000-4000-8000-000000000002, security: { exchange: XNAS, ticker: GOOG }, primary: false, tradeDate: "2026-12-17", close: { amount: "302.410000", currency: USD }, drawdown: "-0.081950", high52w: { amount: "329.420000", currency: USD }, high52wDate: "2026-10-30", highWindow: FULL, adtv: { amount: "4880000000.00", currency: USD }, rulesVersion: market-rules@1.0.0 }
+        marketCap: { amount: "3655210000000.00", currency: USD }
+        marketCapConverted: { amount: "5016291000000.00", currency: CAD, rate: "1.372370", rateDate: "2026-12-17", source: ECB }
+        marketCapPartial: false
+        missingClasses: []
+        sharesAsOf: "2026-01-27"
+        enterpriseValue: { status: VALUE, value: { amount: "3617410000000.00", currency: USD }, reason: null, totalDebt: { amount: "57800000000.00", currency: USD }, cash: { amount: "95600000000.00", currency: USD }, debtFiscalYear: 2025, cashFiscalYear: 2025, note: "Excludes operating leases, preferred equity and minority interests" }
+        stale: false
+        rulesVersion: market-rules@1.0.0
+        note: null
+    PriceSeriesApple:
+      value:
+        listingId: 9f8e7d6c-0000-4000-8000-0000000000aa
+        security: { exchange: XNAS, ticker: AAPL }
+        currency: USD
+        basis: ADJUSTED
+        basisDate: "2020-12-31"
+        range: 1Y
+        points: [ { date: "2020-08-28", close: "124.807500" }, { date: "2020-08-31", close: "129.040000" } ]
+        splits: [ { effectiveDate: "2020-08-31", ratio: "4:1" } ]
+        high52w: "143.160000"
+        high52wDate: "2020-12-28"
+        excludedBars: 0
+        source: EODHD
+        retrievedAt: "2026-12-18T01:42:10Z"
