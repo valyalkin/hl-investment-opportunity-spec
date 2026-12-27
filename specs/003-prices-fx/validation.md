@@ -60,14 +60,16 @@ was loaded.
 | Criterion | Result | Evidence |
 |---|---|---|
 | SC-001 | **Pass** | 1,564 of 1,567 active primary listings (99.8%) have a bar for 24 Dec and ≥ 10 years of history or a first bar after Dec 2016 (listed since). MKTX and IRDM have had no EODHD bar since 22 and 17 Dec; OGN isn't covered |
-| SC-002 | Not yet checked | |
-| SC-003 | Not yet checked | |
-| SC-004 | Partly | Berkshire $336B in mid-2015 and $1,268B now; Visa $830B. Both on per-class counts and conversion rules. The full SC-004 check isn't done yet |
-| SC-005 | Partly | 171 multi-class companies: 167 complete (most with an unlisted class counted at the listed price), 4 partial |
+| SC-002 | **Pass** | 30 primary listings and dates (Jul–Dec 2026, sampled by hash): every stored close equals Yahoo's close (0.0% difference); every 52-week high, its date and the drawdown equal a hand calculation from the stored bars and splits |
+| SC-003 | **Pass** (data); chart to look at | All 5 splits stored with the right ratio (AAPL 4:1, TSLA 3:1, NVDA 10:1, WMT 3:1, CMG 50:1); 52-week high and drawdown run straight through each split day (e.g. CMG −4.2% → −3.9%). The chart and "as known on" basis are covered by `PriceSeriesIT` and `FactControllerIT`; not yet looked at in the live app |
+| SC-004 | **Fail** (Berkshire 2009) | Visa: 18 fiscal years of diluted shares (2009–2026), each citing its 10-K. Berkshire 2010–2013 are right, from the full filings. FY2008 and FY2009 show 1,548,960,000,000 and 1,551,174,000,000: the 2011 10-K tagged them ×1,000,000, and that is stored as a restatement. See "Open issues" |
+| SC-005 | **Fail** | Alphabet: GOOGL (primary, most traded) and GOOG, but also the notes GOOGM and GOOGN as listings. Berkshire: BRK-B (primary) and BRK-A, correct. Fox and News Corp are not in the universe at all. See "Open issues" |
 | SC-006 | **Pass**, reviewed with the user 2026-12-26 | See below |
-| SC-007 | Not yet checked | |
-| SC-008 | Not yet checked | |
-| SC-010 | Not yet checked | |
+| SC-007 | **Pass** (data); display to look at | 20 sampled market caps: the stored EUR→USD and EUR→CAD rates equal the ECB's own history file on the rate date, and amount × the USD→CAD cross rate (6 decimals, half-even) is the same to the cent. That rate, source and date are shown is covered by the backend contract and e2e tests; not yet looked at in the live app |
+| SC-008 | **Pass** (tests) | `test_prices_daily_idempotent` and `test_idempotency` re-run on unchanged fixtures and write 0 rows. Live, the 25 Dec `fx-daily` run (no ECB rate that day) wrote 0. The 26 Dec `prices-daily` run had no new trading day but EODHD had revised the last 4 days (4,136 bars: volume on almost all, open/high/low on a third, close on 31 by under 0.1%), so it was not a re-run on unchanged data |
+| SC-010 | Not yet checked | Needs a browser on the home network |
+| SC-011 | **Pass** | All six new measures have a Metrics guide entry (`fact_definitions`, group MARKET): latest close, 52-week high, drawdown, market capitalisation, enterprise value, typical daily traded value; plus the split adjustment |
+| SC-013 | **Pass** (arithmetic), with a finding | Every stored EV (3,466,767 rows) equals market cap + total debt − cash exactly, and 0 of 734,220 bank and insurer rows has one. Sample of 10 (BBAI, CMS, FCN, FDX, DLR, DOC, EPR, VTR, GOOGL, V) checked against the cited facts. But 126 of 1,191 latest EVs use total debt two or more years older than the cash (DLR: fiscal 2011 debt) |
 | SC-011 | Not yet checked | |
 | SC-012 | **Pass so far** | At most ~5,300 calls a day, and 500 on a normal day |
 | SC-013 | Not yet checked | |
@@ -122,6 +124,15 @@ Still partial after market-rules 1.4.0 (4 of 171 multi-class companies):
 | Moog, Watsco | The class B listing had no close that day or isn't in the universe |
 | Clearway Energy | Its cover ticker matches no listing and more than one listing is free, so the rule doesn't guess |
 | Black Stone Minerals | Preferred units, rightly left out |
+
+Found by the T117 checks (2026-12-27):
+
+| Issue | Effect | Cause |
+|---|---|---|
+| Multi-class companies missing from the universe | Fox (~$25B), News Corp, McCormick, Bio-Rad, Liberty Live, TDS, Under Armour, Greif and others never become candidates | They report public float and shares outstanding per class only, so they are absent from the SEC's company-wide frames that candidates come from (002 rule, kept in 2.0.0) |
+| Notes stored as share classes | Alphabet's GOOGM and GOOGN, Meta's METAM are listings with prices and measures | EODHD types these Nasdaq-listed notes as "Common Stock"; `non_class_listings` only keeps them out of the market cap |
+| Stale debt in enterprise value | 126 of 1,191 latest EVs (11%) | The latest annual `total_debt` fact is used however old; the derived fact stopped for these companies when their tagging changed |
+| ×1,000,000 share-count "restatements" | Berkshire FY2008–2009 diluted shares; possibly others | A filing's scale error is stored as a restatement and becomes the current value |
 
 Also open:
 - AGLT and BOBS have no market cap. Not yet looked into.

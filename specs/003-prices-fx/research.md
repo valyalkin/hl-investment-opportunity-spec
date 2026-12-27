@@ -507,3 +507,28 @@ exception to 001's 2 × interval rule.
 - Dividend-adjusted (total return) series (009), spin-off adjustments (the known limit in the
   spec), intraday data, quarterly share counts (006), and leases, preferred equity and minority
   interests in EV.
+
+## R-225: Fixes from the T117 checks (2026-12-27)
+
+The checks in `validation.md` found four problems, fixed as follows:
+
+- **Per-class filers as universe candidates.** Fox, News Corp, McCormick, Bio-Rad and others tag
+  public float and shares outstanding per class only, so the SEC frames have no row for them.
+  A listed, non-active company with two or more priced common SEC tickers and no frame row is
+  estimated from its latest 10-K cover page: each class at its own close, an unlisted class at
+  the lowest listed close. The estimate takes the frame's place in the size rule (R-214).
+- **Notes and units are not share classes.** EODHD types Nasdaq-listed notes as "Common Stock"
+  (GOOGM, GOOGN, METAM, DUKB...). An SEC ticker that is not a class ticker on the company's
+  latest read 10-K cover page gets no listing, and a live one is removed with its prices and
+  measures. Only when every cover-page class ticker is in the SEC file (a stale cover page after
+  a rename tells nothing), and never a primary.
+- **Enterprise value from one fiscal year** (market-rules 1.5.0, `ev_same_fiscal_year`). When
+  the latest debt and cash are of different fiscal years, the older one is reported missing
+  (`NO_TOTAL_DEBT` or `NO_CASH`) instead of mixing years. fact-rules 1.4.0 also reads the debt
+  lines filers move to (`LongTermNotesAndLoans`, `LongTermNotesPayable`; fallbacks
+  `DebtLongtermAndShorttermCombinedAmount`, `SeniorNotes`, `NotesPayable`).
+- **Versions wrong in scale** (fact-rules 1.4.0 `scale_check`, backend V10 `fact_exclusions`).
+  When two versions of one period differ by 100x or more, the one far from the company's other
+  years (median of their latest values within 3 years) is recorded in `fact_exclusions` and is
+  never a value, in the fact table or in measures. A period with one version is never judged, so
+  growth or a crash cannot be taken for an error. Facts stay append-only.

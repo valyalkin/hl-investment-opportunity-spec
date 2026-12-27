@@ -87,6 +87,20 @@ share_class_basis:
 The member and concept names are confirmed against each company's instance document when the
 fixtures are recorded. A wrong name fails the golden test, not production.
 
+## `rules/fact-rules.yaml` 1.4.0 and `market-rules.yaml` 1.5.0 (T117 fixes, R-225)
+
+```yaml
+# fact-rules 1.4.0
+long_term_debt:
+  concepts: [..., us-gaap:LongTermNotesAndLoans, us-gaap:LongTermNotesPayable]
+  fallback_concepts: [..., us-gaap:DebtLongtermAndShorttermCombinedAmount, us-gaap:SeniorNotes, us-gaap:NotesPayable]
+scale_check:
+  ratio: "100"                      # versions of one period this far apart: a scale error
+  neighbour_years: 3                # the other years whose median decides which version stands
+# market-rules 1.5.0
+ev_same_fiscal_year: true           # debt and cash of different fiscal years: the older is missing
+```
+
 ## Golden tests (Constitution VI)
 
 | Rule | Cases |
