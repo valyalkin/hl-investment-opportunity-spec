@@ -97,6 +97,34 @@ for companies selected by `class_facts` in `fact-rules.yaml`: list the 10-K fili
 instance document (2 SEC requests), stream-parse it, and in the company's transaction insert
 `class_share_counts` and derived `diluted_shares` rows, and set `companies.class_facts_loaded_at`.
 
+## Recalculating company measures
+
+```sh
+python -m main recalculate-company-measures --cik 1326801 [--cik 1415404 ...] [--dry-run]
+```
+
+The one reviewed way to rewrite stored measures. Daily jobs never do it (R-206), so after a
+rules fix changes how a company's market cap is worked out, its past days stay on the old rule
+until this is run for it.
+
+- **Lock:** holds the `prices-daily` advisory lock for the whole run. If `prices-daily` is
+  running, it changes nothing and exits 1.
+- **Per company:** deletes its `company_market_measures` rows and its `company_market_latest`
+  row in one committed transaction, then writes them again from the first day with the same
+  measure step `prices-daily` uses (step 6). Listing measures depend on prices only and are
+  kept.
+- **Interrupted:** a company left with no latest row is written from its first day by the next
+  `prices-daily` run, so a stop between the two steps loses nothing.
+- **Dry run:** reports the current values and changes nothing.
+- **Not a job run:** nothing is written to `job_runs`. It logs `recalculation_started`, one
+  `company_recalculated` per company (CIK, ticker, market cap, partial and assumed flags before
+  and after, rows deleted and written), and `recalculation_finished`.
+- **Exit codes:** 0 done; 1 the lock is held or the database failed; 2 bad arguments, bad
+  settings or rule files, or a CIK that names no company (nothing is changed).
+- **On the homelab:** run it as a Job built from the `prices-daily` CronJob's template, with
+  the command replaced. Each run is recorded in `validation.md` (or the feature's equivalent):
+  why, which companies, and the values before and after.
+
 ## Table access (extended test)
 
 `test_table_access.py` gains: `prices-daily` and `fx-daily` write only their tables above, and no
