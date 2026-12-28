@@ -7,9 +7,9 @@ quickstart §6). Dates: 2026-12-24 onward. All checks ran against the homelab de
 
 | Service | Image |
 |---|---|
-| backend | `hl-invest-backend:10-0c38277` (Flyway V1–V9) |
+| backend | `hl-invest-backend:12-e789544` (Flyway V1–V10) |
 | frontend | `hl-invest-frontend:9-4115561` |
-| worker | `hl-invest-worker:27-bdefa29` (universe-rules 2.0.0, market-rules 1.4.0) |
+| worker | `hl-invest-worker:36-97de5d2` (universe-rules 2.0.0, fact-rules 1.4.0, market-rules 1.5.0) |
 
 Fixes after the first release, all deployed:
 
@@ -20,6 +20,10 @@ Fixes after the first release, all deployed:
 | worker #12 | A ticker titled just "Common Stock" goes to the class tagged `CommonStockMember` (Regeneron, Expedia, Hershey) |
 | backend #6, worker #13 | An unlisted common class counts one for one at the listed price, and the value says so (`assumed_classes`, market-rules 1.3.0, R-210) |
 | worker #14 | A cover ticker that matches no live listing (a renamed ticker) is paired with the company's single free listing; Meta's `METAM` is listed in `non_class_listings` as not a share class (market-rules 1.4.0, R-210) |
+| worker #15 | `recalculate-company-measures`: the reviewed way to rewrite a company's measures after a rule fix |
+| worker #16 | Multi-class companies absent from the SEC frames are sized from their cover page; notes typed "Common Stock" (GOOGM, GOOGN, METAM and 14 others) are removed as listings; debt and cash must come from the same fiscal year (market-rules 1.5.0, R-225) |
+| backend #7, worker #17 | More debt concepts (`SeniorNotes`, `NotesPayable`, …) and the scale check: a version ≥100× from the company's neighbouring years is excluded via `fact_exclusions` (fact-rules 1.4.0, R-225) |
+| worker #18 | The universe run reads the bulk file of the last trading day; a Sunday run had read Saturday's empty file and could never size a newcomer |
 
 Each worker fix was followed by a one-time repair on the homelab: the affected bars were
 re-checked, or the class facts re-read, and the measures were recalculated from the earliest
@@ -115,6 +119,19 @@ Arkansas (refused). Each one's measured value, threshold and SIC were checked ag
   US$0.28B, because its cover page still carries the old ticker `PSKY`. Fixed by worker #14
   on 2026-12-26: now US$9.75B, so it never counted as below the size limit.
 
+Runs after the T117 fixes (2026-12-27, worker 34 then 36):
+
+- Universe run (worker 34): removed the 17 note listings with their data; sized nobody (Saturday bulk file, fixed in #18).
+- Annual-report run 04:00: fact-rules 1.4.0 for every company; 633 versions excluded across 221 companies.
+- Universe run (worker 36): bulk file of 24 Dec; 21 cover-page estimates, 7 admitted: Fox $29.4B,
+  News Corp $15.2B, McCormick $12.9B, Liberty Live $10.7B, Greif $3.3B, Bel Fuse $2.5B, John Wiley $2.4B. Nobody dropped.
+- Annual-report run (newcomers) and prices run: 7 companies loaded, 14 listings backfilled, 742 EODHD calls;
+  all 7 have market caps from their first day, none partial.
+- `recalculate-company-measures` for 352 companies (the 221 with exclusions plus the 164 whose debt
+  facts changed): 1,419,498 rows deleted, 1,418,483 written. One market cap moved (Zillow, by $1M).
+  Latest EV: 210 still a value (24 changed, e.g. Realty Income $59.4B → $81.0B, Teva $73.0B → $60.2B),
+  17 gained one (D.R. Horton, Toll, MAA, NNN …), 33 lost one, 92 unchanged unavailable or not meaningful.
+
 ## Open issues
 
 Still partial after market-rules 1.4.0 (4 of 171 multi-class companies):
@@ -129,10 +146,17 @@ Found by the T117 checks (2026-12-27):
 
 | Issue | Effect | Cause |
 |---|---|---|
-| Multi-class companies missing from the universe | Fox (~$25B), News Corp, McCormick, Bio-Rad, Liberty Live, TDS, Under Armour, Greif and others never become candidates | They report public float and shares outstanding per class only, so they are absent from the SEC's company-wide frames that candidates come from (002 rule, kept in 2.0.0) |
-| Notes stored as share classes | Alphabet's GOOGM and GOOGN, Meta's METAM are listings with prices and measures | EODHD types these Nasdaq-listed notes as "Common Stock"; `non_class_listings` only keeps them out of the market cap |
-| Stale debt in enterprise value | 126 of 1,191 latest EVs (11%) | The latest annual `total_debt` fact is used however old; the derived fact stopped for these companies when their tagging changed |
-| ×1,000,000 share-count "restatements" | Berkshire FY2008–2009 diluted shares; possibly others | A filing's scale error is stored as a restatement and becomes the current value |
+| ~~Multi-class companies missing from the universe~~ fixed by #16/#18 except Bio-Rad, TDS, Under Armour | Fox (~$25B), News Corp, McCormick, Bio-Rad, Liberty Live, TDS, Under Armour, Greif and others never become candidates | They report public float and shares outstanding per class only, so they are absent from the SEC's company-wide frames that candidates come from (002 rule, kept in 2.0.0) |
+| ~~Notes stored as share classes~~ fixed by #16 | Alphabet's GOOGM and GOOGN, Meta's METAM are listings with prices and measures | EODHD types these Nasdaq-listed notes as "Common Stock"; `non_class_listings` only keeps them out of the market cap |
+| ~~Stale debt in enterprise value~~ fixed by #16/#17 | 126 of 1,191 latest EVs (11%) | The latest annual `total_debt` fact is used however old; the derived fact stopped for these companies when their tagging changed |
+| ~~×1,000,000 share-count "restatements"~~ fixed by #7/#17 | Berkshire FY2008–2009 diluted shares; possibly others | A filing's scale error is stored as a restatement and becomes the current value |
+
+After the T117 fixes:
+
+| Issue | Effect |
+|---|---|
+| EV unavailable for companies with no debt line that year | 33 lost a stale EV, mostly debt-free (Copart, NVR, Graco, Guidewire, Onto); also Ford, Equinix and Annaly, whose debt isn't in a mapped concept for the cash year |
+| Bio-Rad, TDS, Under Armour still not candidates | The cover-page step doesn't pick them up |
 
 Also open:
 - AGLT and BOBS have no market cap. Not yet looked into.
