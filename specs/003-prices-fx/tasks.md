@@ -674,7 +674,7 @@ homelab.
 
   Verify each with `homelab:hl-deploy-status` · skill: homelab:hl-deploy-status
 - [x] T116 Ask the user, then start the first runs by hand in the order of deployment.md step 4 (analysis I1): `fx-daily`; `universe-refresh`; `fundamentals-refresh` (class counts); then `prices-daily`, repeated on following days until Data status shows `historyLoading = 0` (never more than 10,000 calls a day, SC-012). Check that no multi-class company has a partial market cap on any historical day. Record durations, `providerCalls` and Postgres memory and disk after each run · skill: homelab:hl-deploy-status
-- [ ] T117 Create `specs/003-prices-fx/validation.md` (002's structure) and record quickstart §5:
+- [x] T117 Create `specs/003-prices-fx/validation.md` (002's structure) and record quickstart §5:
   - SC-001 (≥ 98% of listings current, with ≥ 10 years or since listing);
   - SC-002 (30 closes within 0.5% of a public source);
   - SC-003 (5 splits);
