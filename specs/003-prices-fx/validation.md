@@ -7,9 +7,9 @@ quickstart §6). Dates: 2026-12-24 onward. All checks ran against the homelab de
 
 | Service | Image |
 |---|---|
-| backend | `hl-invest-backend:12-e789544` (Flyway V1–V10) |
-| frontend | `hl-invest-frontend:9-4115561` |
-| worker | `hl-invest-worker:36-97de5d2` (universe-rules 2.0.0, fact-rules 1.4.0, market-rules 1.5.0) |
+| backend | `hl-invest-backend:14-aff8f00` (Flyway V1–V11) |
+| frontend | `hl-invest-frontend:11-fcb7c17` |
+| worker | `hl-invest-worker:38-790fef0` (universe-rules 2.0.0, fact-rules 1.5.0, market-rules 1.6.0) |
 
 Fixes after the first release, all deployed:
 
@@ -24,6 +24,7 @@ Fixes after the first release, all deployed:
 | worker #16 | Multi-class companies absent from the SEC frames are sized from their cover page; notes typed "Common Stock" (GOOGM, GOOGN, METAM and 14 others) are removed as listings; debt and cash must come from the same fiscal year (market-rules 1.5.0, R-225) |
 | backend #7, worker #17 | More debt concepts (`SeniorNotes`, `NotesPayable`, …) and the scale check: a version ≥100× from the company's neighbouring years is excluded via `fact_exclusions` (fact-rules 1.4.0, R-225) |
 | worker #18 | The universe run reads the bulk file of the last trading day; a Sunday run had read Saturday's empty file and could never size a newcomer |
+| backend #8, worker #19, frontend #6 | More debt concepts (senior notes, convertible debt, long-term and secured loans, other long-term debt; fact-rules 1.5.0) and a reviewed `debt_free` list of 16 companies, each checked year by year against its 10-Ks: from its `since_fiscal_year`, a cash year with no debt figure counts debt as zero and the EV says "no debt (reviewed)" (market-rules 1.6.0, V11 `debt_reviewed_none`) |
 
 Each worker fix was followed by a one-time repair on the homelab: the affected bars were
 re-checked, or the class facts re-read, and the measures were recalculated from the earliest
@@ -132,6 +133,19 @@ Runs after the T117 fixes (2026-12-27, worker 34 then 36):
   Latest EV: 210 still a value (24 changed, e.g. Realty Income $59.4B → $81.0B, Teva $73.0B → $60.2B),
   17 gained one (D.R. Horton, Toll, MAA, NNN …), 33 lost one, 92 unchanged unavailable or not meaningful.
 
+Runs after the debt fix (2026-12-29, worker 38):
+
+- Annual-report run: fact-rules 1.5.0 for 1,574 companies; 1,819 facts inserted (760 `total_debt`
+  across 172 companies), 270 restatements, 6 more versions excluded.
+- `recalculate-company-measures` for 215 companies (the 33 that lost an EV, the 16 reviewed
+  debt-free, and every company with a new debt fact), dry run first: 822,861 rows rewritten.
+  Market caps unchanged. Latest EV: 61 gained a value, none lost one, none of the 82 existing
+  values moved by more than 1%. 13 carry "no debt (reviewed)" (Copart $29.6B, NYT $12.6B,
+  Onto $8.4B, Fabrinet $12.1B …); Equinix now $121.1B with $16.9B debt.
+- Still unavailable from the 33: Ford, NVR, Annaly (own debt tags), Graco, Natera, Piper Sandler
+  (short-term borrowing only), Interparfums (cash stops in FY2021), Everpure and ePlus (debt-free
+  from FY2026; their latest cash year is 2025, so the list applies from their next 10-K).
+
 ## Open issues
 
 Still partial after market-rules 1.4.0 (4 of 171 multi-class companies):
@@ -155,7 +169,8 @@ After the T117 fixes:
 
 | Issue | Effect |
 |---|---|
-| EV unavailable for companies with no debt line that year | 33 lost a stale EV, mostly debt-free (Copart, NVR, Graco, Guidewire, Onto); also Ford, Equinix and Annaly, whose debt isn't in a mapped concept for the cash year |
+| ~~EV unavailable for companies with no debt line that year~~ fixed by #19 for 24 of the 33 | 9 stay unavailable: Ford, NVR, Annaly, Graco, Natera, Piper Sandler, Interparfums, Everpure, ePlus (see the runs above) |
+| SoundHound market cap US$0.04B, EV negative | Its only shares-outstanding fact is from 2021 (17.5M shares), so its market cap is far too low. Pre-existing, not from the debt fix |
 | Bio-Rad, TDS, Under Armour still not candidates | The cover-page step doesn't pick them up |
 
 Also open:
