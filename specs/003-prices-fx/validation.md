@@ -57,8 +57,37 @@ was loaded.
 - Postgres after the load: `hl_invest` is 4.4 GB, and the volume has 189 GB free of 233 GB.
 - Price history: 1,566 of 1,567 active primary listings are `LOADED`. `OGN` isn't covered by
   EODHD.
-- **Not met:** "no multi-class company has a partial market cap on any day". After the fixes,
-  4 of 171 are still partial; see "Open issues".
+- **Not met, accepted as a known limit:** "no multi-class company has a partial market cap on
+  any day". Checked again on 2026-12-29, after every fix (worker 38): 3 companies are partial
+  today (Moog, Clearway Energy, Black Stone Minerals), and 17 have partial days somewhere in
+  their history. Every one of those days carries the `partial` flag, so the app shows it rather
+  than passing it off as a full value.
+
+  | Company | Partial days | From | To |
+  |---|---|---|---|
+  | Moog | 3,790 | 2011-11-30 | 2026-12-28 |
+  | Liberty Media | 2,927 | 2014-07-08 | 2026-02-25 |
+  | Watsco | 2,865 | 2012-03-02 | 2026-12-24 |
+  | Constellation Brands | 2,761 | 2012-04-30 | 2023-04-19 |
+  | Clearway Energy | 2,724 | 2016-02-29 | 2026-12-28 |
+  | Black Stone Minerals | 2,718 | 2016-03-08 | 2026-12-28 |
+  | Lamar Advertising | 2,265 | 2013-02-28 | 2022-02-24 |
+  | Visa | 2,009 | 2011-11-18 | 2019-11-13 |
+  | John Wiley & Sons | 1,921 | 2012-06-26 | 2026-11-06 |
+  | Molson Coors | 1,770 | 2015-02-12 | 2022-02-22 |
+  | Liberty Global | 758 | 2014-02-13 | 2017-02-15 |
+  | HEICO | 751 | 2011-12-22 | 2014-12-17 |
+  | American Homes 4 Rent | 484 | 2014-03-26 | 2016-02-25 |
+  | Rush Enterprises | 251 | 2012-03-15 | 2015-02-23 |
+  | Shopify | 251 | 2025-02-11 | 2026-02-10 |
+  | Greif | 12 | 2012-04-27 | 2014-08-20 |
+  | Crawford & Co | 2 | 2023-02-14 | 2025-10-28 |
+
+  Causes for today's 3 are under "Open issues". The historical ones haven't been traced one by
+  one; the usual causes seen so far are a class with no close that day, a 10-K whose cover page
+  doesn't name every class, or a class that isn't listed. Fixing one is a rules change followed
+  by `recalculate-company-measures` for that company.
+- Postgres on 2026-12-29: `hl_invest` 4.5 GB, 188 GB free of 233 GB, the pod using 346 MiB.
 
 ## Results
 
@@ -148,7 +177,7 @@ Runs after the debt fix (2026-12-29, worker 38):
 
 ## Open issues
 
-Still partial after market-rules 1.4.0 (4 of 171 multi-class companies):
+Partial today (3 of 178 multi-class companies; Watsco's last partial day was 2026-12-24):
 
 | Company | Cause |
 |---|---|
